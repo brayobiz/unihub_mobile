@@ -12,10 +12,6 @@ enum UlifyFeature {
   housingPost,
   housingContact,
   
-  // Community
-  communityRead,
-  communityPost,
-  
   // Notes
   notesBrowse,
   notesUpload,
@@ -60,7 +56,6 @@ class AuthorizationService {
       // Available before verification (Level 1 & 2)
       case UlifyFeature.marketplaceBrowse:
       case UlifyFeature.housingBrowse:
-      case UlifyFeature.communityRead:
       case UlifyFeature.notesBrowse:
       case UlifyFeature.profileView:
       case UlifyFeature.profileEdit:
@@ -69,7 +64,6 @@ class AuthorizationService {
       // Requires Verified Email (Level 3)
       case UlifyFeature.marketplacePost:
       case UlifyFeature.marketplaceContact:
-      case UlifyFeature.communityPost:
       case UlifyFeature.notesDownload:
       case UlifyFeature.chatStart:
       case UlifyFeature.housingContact:
@@ -104,7 +98,6 @@ class AuthorizationService {
     const reminderFeatures = [
       UlifyFeature.marketplaceBrowse,
       UlifyFeature.housingBrowse,
-      UlifyFeature.communityRead,
       UlifyFeature.notesBrowse,
     ];
 

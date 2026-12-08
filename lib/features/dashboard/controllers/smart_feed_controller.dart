@@ -4,7 +4,6 @@ import 'package:unihub_mobile/features/marketplace/domain/models/listing_filter.
 import '../../marketplace/shared/providers.dart';
 import '../../housing/shared/providers.dart';
 import '../../notes/shared/providers.dart';
-import '../../community/shared/providers.dart';
 import '../../../widgets/feed/feed_item_model.dart';
 import '../../../models/feed_type.dart' as widgets;
 import '../../auth/shared/providers.dart';
@@ -30,10 +29,9 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
   final marketplaceAsync = ref.watch(listingsProvider(ListingFilter(itemsLimit: 10)));
   final housingAsync = ref.watch(housingListingsProvider(10));
   final notesAsync = ref.watch(notesListingsProvider(10));
-  final communityAsync = ref.watch(communityFeedProvider);
   final roommatesAsync = ref.watch(roommateProfilesProvider);
 
-  final allProviders = [marketplaceAsync, housingAsync, notesAsync, communityAsync, roommatesAsync];
+  final allProviders = [marketplaceAsync, housingAsync, notesAsync, roommatesAsync];
   final isInitialLoading = allProviders.any((p) => p.isLoading && !p.hasValue);
 
   if (isInitialLoading) {
@@ -43,12 +41,11 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
   final listings = marketplaceAsync.valueOrNull ?? [];
   final housing = housingAsync.valueOrNull ?? [];
   final notes = notesAsync.valueOrNull ?? [];
-  final community = communityAsync.valueOrNull ?? [];
   final roommates = roommatesAsync.valueOrNull ?? [];
 
   final List<SmartFeedItem> allItems = [];
 
-  // Add items from all sources
+  // Add items from active sources
   for (var r in roommates) {
     allItems.add(SmartFeedItem(
       source: SmartFeedSource.fresh,
@@ -61,6 +58,7 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
       ),
     ));
   }
+
   for (var l in listings) {
     allItems.add(SmartFeedItem(
       source: SmartFeedSource.fresh,
@@ -70,19 +68,6 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
         title: l.title,
         subtitle: 'KES ${l.price.toInt()} • ${l.campusLocation}',
         time: 'Marketplace',
-      ),
-    ));
-  }
-
-  for (var c in community) {
-    allItems.add(SmartFeedItem(
-      source: SmartFeedSource.fresh,
-      originalData: c,
-      model: FeedItemModel(
-        type: widgets.FeedType.community,
-        title: c.title.isEmpty ? c.authorName : c.title,
-        subtitle: c.subtitle,
-        time: 'Community',
       ),
     ));
   }
@@ -122,14 +107,14 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
       if (createdAt is Timestamp) return createdAt.toDate();
       return DateTime(2000);
     }
-    
+
     return getDateTime(b.originalData).compareTo(getDateTime(a.originalData));
   });
 
   return AsyncValue.data(allItems);
 });
 
-final campusPulseProvider = Provider.autoDispose<AsyncValue<Map<String, int>>>((ref) {
+final campusPulseProvider = Provider.autoDispose<AsyncValue>((ref) {
   final marketplaceAsync = ref.watch(listingsProvider(ListingFilter(itemsLimit: 20)));
   final housingAsync = ref.watch(housingListingsProvider(20));
   final notesAsync = ref.watch(notesListingsProvider(20));
@@ -151,12 +136,12 @@ final personalizedRecommendationsProvider = Provider.autoDispose<AsyncValue<List
     final user = userAsync.valueOrNull;
     if (user == null) return null;
     return (
-      university: user.university,
-      campus: user.campus,
-      course: user.course,
+    university: user.university,
+    campus: user.campus,
+    course: user.course,
     );
   }));
-  
+
   final allFeedAsync = ref.watch(smartFeedProvider);
   final browsingCampus = ref.watch(effectiveCampusFilterProvider);
 
@@ -202,7 +187,7 @@ final trendingFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>
         final data = item.originalData;
         int score = 0;
         if (data == null) return 0;
-        
+
         try {
           if (item.model.type == widgets.FeedType.marketplace) {
             score = (data.viewsCount ?? 0) + (data.savesCount ?? 0) * 2;
@@ -212,7 +197,7 @@ final trendingFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>
             score = (data.downloadsCount ?? 0) * 3;
           }
         } catch (_) {}
-        
+
         return score;
       }
       return getScore(b).compareTo(getScore(a));
@@ -221,7 +206,7 @@ final trendingFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>
   });
 });
 
-final newItemsSummaryProvider = Provider.autoDispose<AsyncValue<Map<String, int>>>((ref) {
+final newItemsSummaryProvider = Provider.autoDispose<AsyncValue>((ref) {
   final lastVisit = ref.watch(lastVisitProvider);
   if (lastVisit == null) return const AsyncValue.data({});
 
@@ -242,7 +227,7 @@ final newItemsSummaryProvider = Provider.autoDispose<AsyncValue<Map<String, int>
       } else if (item.createdAt is Timestamp) {
         createdAt = (item.createdAt as Timestamp).toDate();
       }
-      
+
       if (createdAt == null) return false;
       return createdAt.isAfter(lastVisit);
     }).length;
@@ -260,7 +245,7 @@ final newItemsSummaryProvider = Provider.autoDispose<AsyncValue<Map<String, int>
 
 final recentActivityProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>((ref) {
   final allFeedAsync = ref.watch(smartFeedProvider);
-  
+
   return allFeedAsync.whenData((items) {
     final sorted = List<SmartFeedItem>.from(items);
     sorted.sort((a, b) {

@@ -134,10 +134,6 @@ class _NotificationTile extends ConsumerWidget {
         iconData = Icons.star_outline_rounded;
         iconColor = AppColors.warning;
         break;
-      case NotificationType.community:
-        iconData = Icons.groups_outlined;
-        iconColor = Colors.teal;
-        break;
       case NotificationType.notes:
         iconData = Icons.description_outlined;
         iconColor = AppColors.notes;
@@ -349,9 +345,7 @@ class _NotificationTile extends ConsumerWidget {
           }
           break;
 
-        case NotificationType.community:
-          if (context.mounted) context.push('/community');
-          break;
+
 
         default:
           break;

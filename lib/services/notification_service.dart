@@ -303,17 +303,7 @@ class NotificationService implements NotificationSender {
           }
           break;
 
-        case NotificationType.community:
-          router.push('/community');
-          break;
 
-        case NotificationType.events:
-          if (n.targetType == 'organizer') {
-            router.push('/organizers/${n.targetId}');
-          } else {
-            router.push('/events/${n.targetId}');
-          }
-          break;
 
         default:
           break;
@@ -484,15 +474,7 @@ class NotificationService implements NotificationSender {
               case NotificationType.system:
                 isEnabled = settings['system'] ?? true;
                 break;
-              case NotificationType.gig:
-                isEnabled = settings['gigs'] ?? true;
-                break;
-              case NotificationType.community:
-                isEnabled = settings['community_activity'] ?? true;
-                break;
-              case NotificationType.events:
-                isEnabled = settings['events'] ?? true;
-                break;
+
             }
 
             if (!isEnabled) return;
@@ -515,15 +497,7 @@ class NotificationService implements NotificationSender {
         case NotificationType.notes:
           effectiveTargetType = 'notes';
           break;
-        case NotificationType.gig:
-          effectiveTargetType = 'gig';
-          break;
-        case NotificationType.community:
-          effectiveTargetType = 'community';
-          break;
-        case NotificationType.events:
-          effectiveTargetType = 'events';
-          break;
+
         default: break;
       }
     }

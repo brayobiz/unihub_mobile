@@ -162,7 +162,6 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
     // 2. High-volume engagement events
     if (n.type == NotificationType.follower) return true;
-    if (n.type == NotificationType.community) return true; // Likes/Comments
     if (n.type == NotificationType.review) return true;
 
     // 3. Resource-specific engagement (Saves/Downloads)
@@ -222,11 +221,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     } else if (existing.title.toLowerCase().contains('downloaded')) {
       updatedTitle = 'Material Downloads';
       updatedBody = '$count people downloaded "${incoming.title.replaceAll('Downloaded: ', '')}"';
-    } else if (existing.type == NotificationType.community) {
-      final isLike = incoming.title.toLowerCase().contains('liked');
-      updatedBody = isLike 
-          ? '${incoming.actorName} and ${count - 1} others liked your post'
-          : '${incoming.actorName} and ${count - 1} others interacted with your post';
+
     }
 
     return existing.copyWith(

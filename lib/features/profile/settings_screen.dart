@@ -167,11 +167,7 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(height: 1, indent: 50),
           _buildSwitchTile(context, icon: Icons.person_add_outlined, title: 'New Followers', value: user?.notificationSettings['followers'] ?? true, onChanged: (val) => user != null ? _updateNotificationSetting(ref, user.uid, 'followers', val) : null),
           const Divider(height: 1, indent: 50),
-          _buildSwitchTile(context, icon: Icons.event_note_outlined, title: 'Events & Campus Life', value: user?.notificationSettings['events'] ?? true, onChanged: (val) => user != null ? _updateNotificationSetting(ref, user.uid, 'events', val) : null),
-          const Divider(height: 1, indent: 50),
           _buildSwitchTile(context, icon: Icons.campaign_outlined, title: 'System Announcements', value: user?.notificationSettings['system'] ?? true, onChanged: (val) => user != null ? _updateNotificationSetting(ref, user.uid, 'system', val) : null),
-          const Divider(height: 1, indent: 50),
-          _buildSwitchTile(context, icon: Icons.groups_outlined, title: 'Community Activity', value: user?.notificationSettings['community_activity'] ?? true, onChanged: (val) => user != null ? _updateNotificationSetting(ref, user.uid, 'community_activity', val) : null),
           const Divider(height: 1, indent: 50),
           _buildSettingTile(
             context,

@@ -62,10 +62,7 @@ class AddFeedItemController extends StateNotifier<AddFeedItemState> {
     try {
       final itemId = const Uuid().v4();
       final imageUrls = <String>[];
-      
-      final isConfession = type == FeedType.confession;
 
-      // 1. Upload Images
       for (var i = 0; i < images.length; i++) {
         final url = await _ref.read(storageRepositoryProvider).uploadFile(
           path: 'feed/$itemId',
@@ -81,13 +78,12 @@ class AddFeedItemController extends StateNotifier<AddFeedItemState> {
       }
 
       state = state.copyWith(uploadProgress: 1.0);
-
-      // 2. Create Feed Item
+      
       final item = FeedItem(
         id: itemId,
         authorId: user.uid,
-        authorName: isConfession ? 'Anonymous' : user.fullName,
-        authorPhotoUrl: isConfession ? null : user.photoUrl,
+        authorName: user.fullName,
+        authorPhotoUrl: user.photoUrl,
         title: title.trim(),
         subtitle: content.trim(),
         price: price?.isNotEmpty == true ? 'KES ${price!.trim()}' : null,
@@ -99,7 +95,6 @@ class AddFeedItemController extends StateNotifier<AddFeedItemState> {
         category: category,
       );
 
-      // 3. Post to Feed
       await _ref.read(feedRepositoryProvider).postToFeed(item);
       
       state = state.copyWith(isLoading: false, success: true);

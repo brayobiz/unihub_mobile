@@ -65,7 +65,6 @@ import '../../features/shared/campus_pulse_screen.dart';
 import '../../features/shared/banned_screen.dart';
 import '../../features/shared/maintenance_screen.dart';
 import '../../features/shared/connection_error_screen.dart';
-import '../../features/community/community_screen.dart';
 import '../../features/shared/feed_repository.dart';
 
 import '../../features/shared/add_feed_item_screen.dart';
@@ -723,7 +722,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/add-feed-item',
         builder: (context, state) {
-          final type = state.extra as FeedType? ?? FeedType.community;
+          final type = state.extra as FeedType? ?? FeedType.marketplace;
           return AddFeedItemScreen(type: type);
         },
       ),
@@ -799,31 +798,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return FeedItemDetailScreen(itemId: id);
         },
       ),
-      GoRoute(
-        path: '/community-detail/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          final extra = state.extra;
 
-          if (extra is FeedItem) {
-            return FeedItemDetailScreen(item: extra, itemId: id);
-          }
-          if (extra is Map<String, dynamic>) {
-            try {
-              return FeedItemDetailScreen(
-                item: FeedItem.fromJson(extra),
-                itemId: id,
-              );
-            } catch (_) {}
-          }
-
-          return FeedItemDetailScreen(itemId: id);
-        },
-      ),
-      GoRoute(
-        path: '/community',
-        builder: (context, state) => const CommunityScreen(),
-      ),
 
       GoRoute(
         path: '/trust-center',

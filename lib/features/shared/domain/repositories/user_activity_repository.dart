@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 enum ActivityType {
   recentlyViewed,
   saved,
@@ -10,8 +8,6 @@ enum ContentType {
   marketplace,
   housing,
   notes,
-  gig,
-  community,
 }
 
 abstract class UserActivityRepository {

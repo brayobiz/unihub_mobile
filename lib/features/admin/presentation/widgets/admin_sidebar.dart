@@ -83,12 +83,7 @@ class AdminSidebar extends StatelessWidget {
                   path: '/admin/notes',
                   currentPath: currentPath,
                 ),
-                _SidebarItem(
-                  icon: Icons.event,
-                  title: 'Events',
-                  path: '/admin/events',
-                  currentPath: currentPath,
-                ),
+
                 const Divider(),
                 _SidebarItem(
                   icon: Icons.people,

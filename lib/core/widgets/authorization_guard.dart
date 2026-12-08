@@ -188,7 +188,7 @@ class AuthorizationGuard {
       case UlifyFeature.marketplaceContact: label = 'contacting sellers'; break;
       case UlifyFeature.housingPost: label = 'posting housing'; break;
       case UlifyFeature.housingContact: label = 'requesting viewings'; break;
-      case UlifyFeature.communityPost: label = 'posting in community'; break;
+
       case UlifyFeature.notesUpload: label = 'uploading notes'; break;
       case UlifyFeature.notesDownload: label = 'downloading materials'; break;
       case UlifyFeature.chatStart: label = 'starting new chats'; break;

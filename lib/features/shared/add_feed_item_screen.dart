@@ -8,7 +8,6 @@ import '../../app/theme/app_colors.dart';
 import '../../models/feed_type.dart';
 import 'add_feed_item_controller.dart';
 import 'package:unihub_mobile/core/widgets/creation_success_dialog.dart';
-import '../community/domain/models/community_categories.dart';
 
 class AddFeedItemScreen extends ConsumerStatefulWidget {
   final FeedType type;
@@ -23,7 +22,6 @@ class _AddFeedItemScreenState extends ConsumerState<AddFeedItemScreen> {
   final _titleController = TextEditingController();
   final _contentController = TextEditingController();
   final List<XFile> _selectedImages = [];
-  String? _selectedCategory;
 
   @override
   void dispose() {
@@ -82,12 +80,11 @@ class _AddFeedItemScreenState extends ConsumerState<AddFeedItemScreen> {
       title: _titleController.text.trim(),
       content: content,
       images: _selectedImages.map((e) => File(e.path)).toList(),
-      category: _selectedCategory,
     );
       
     if (success && mounted) {
       const String successTitle = 'Post Shared!';
-      const String successMsg = 'Your post is now visible in the community feed.';
+      const String successMsg = 'Your post is now visible.';
 
       CreationSuccessDialog.show(
         context,
@@ -95,11 +92,7 @@ class _AddFeedItemScreenState extends ConsumerState<AddFeedItemScreen> {
         message: successMsg,
         onDone: () {
           if (mounted) {
-            if (widget.type == FeedType.community) {
-              context.go('/community');
-            } else {
-              context.pop();
-            }
+            context.pop();
           }
         },
       );
@@ -111,7 +104,7 @@ class _AddFeedItemScreenState extends ConsumerState<AddFeedItemScreen> {
     final theme = Theme.of(context);
     final state = ref.watch(addFeedItemControllerProvider);
     
-    const String title = 'Post to Community';
+    const String title = 'Create Post';
 
     ref.listen(addFeedItemControllerProvider, (previous, next) {
       if (next.error != null && next.error != previous?.error) {
@@ -159,8 +152,6 @@ class _AddFeedItemScreenState extends ConsumerState<AddFeedItemScreen> {
                   hint: 'Title (optional)',
                 ),
                 const SizedBox(height: 24),
-                _buildCommunityCategoryPicker(context),
-                const SizedBox(height: 24),
                 _buildModernField(
                   context,
                   controller: _contentController,
@@ -201,93 +192,6 @@ class _AddFeedItemScreenState extends ConsumerState<AddFeedItemScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCommunityCategoryPicker(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () => _showCommunityCategorySheet(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              _selectedCategory != null 
-                  ? CommunityCategories.getIcon(_selectedCategory!) 
-                  : Icons.category_outlined, 
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              size: 20,
-            ),
-            const SizedBox(width: 12),
-            Text(
-              _selectedCategory ?? 'Select a category',
-              style: TextStyle(
-                fontSize: 14,
-                color: _selectedCategory == null 
-                    ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5) 
-                    : theme.colorScheme.onSurface,
-              ),
-            ),
-            const Spacer(),
-            Icon(Icons.expand_more_rounded, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7), size: 18),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showCommunityCategorySheet() {
-    final theme = Theme.of(context);
-    final categories = CommunityCategories.all;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (context) => Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
-        padding: const EdgeInsets.symmetric(vertical: 30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Select Category', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
-            const SizedBox(height: 10),
-            Text('Where does this post fit best?', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12)),
-            const SizedBox(height: 20),
-            Expanded(
-              child: ListView.builder(
-                itemCount: categories.length,
-                itemBuilder: (context, index) {
-                  final cat = categories[index];
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 4),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(CommunityCategories.getIcon(cat), color: theme.colorScheme.primary, size: 20),
-                    ),
-                    title: Text(cat, style: TextStyle(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface)),
-                    trailing: _selectedCategory == cat ? Icon(Icons.check_circle, color: theme.colorScheme.primary) : null,
-                    onTap: () {
-                      setState(() => _selectedCategory = cat);
-                      Navigator.pop(context);
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
         ),
       ),
     );
