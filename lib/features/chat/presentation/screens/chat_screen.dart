@@ -733,12 +733,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         }
       } else if (chatContext.type == 'roommate') {
         context.push('/roommates');
-      } else if (chatContext.type == 'organizer') {
-        context.push('/organizers/${chatContext.id}');
-      } else if (chatContext.type == 'event') {
-        context.push('/events/${chatContext.id}');
-      } else if (chatContext.type == 'map') {
-        context.push('/campus-map?landmarkId=${chatContext.id}');
       }
     } catch (e) {
       if (mounted) {

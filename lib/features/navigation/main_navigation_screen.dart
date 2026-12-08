@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:unihub_mobile/features/shared/notification_repository.dart';
 import 'package:unihub_mobile/features/navigation/navigation_providers.dart';
 import '../../services/notification_service.dart';
-import '../../services/presence_service.dart';
 
 import '../dashboard/dashboard_screen.dart';
 import '../housing/presentation/screens/housing_screen.dart';
 import '../marketplace/marketplace_screen.dart';
-import '../notes/notes_screen.dart';
-import '../profile/profile_screen.dart';
-import '../chat/domain/models/message.dart';
 import '../chat/presentation/screens/conversations_list_screen.dart';
 import '../chat/shared/providers.dart';
 import '../auth/shared/providers.dart';
@@ -34,7 +29,9 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   @override
   void initState() {
     super.initState();
-    _initializedPages = {ref.read(mainNavigationIndexProvider)};
+    final initialIndex = ref.read(mainNavigationIndexProvider);
+    final safeInitialIndex = (initialIndex >= 4 || initialIndex < 0) ? 0 : initialIndex;
+    _initializedPages = {safeInitialIndex};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(notificationServiceProvider).requestPermission();
     });
@@ -49,15 +46,15 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
       case 0: return const DashboardScreen();
       case 1: return const MarketplaceScreen();
       case 2: return const HousingScreen();
-      case 3: return const NotesScreen();
-      case 4: return const ConversationsListScreen();
+      case 3: return const ConversationsListScreen();
       default: return const DashboardScreen();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final currentIndex = ref.watch(mainNavigationIndexProvider);
+    final rawIndex = ref.watch(mainNavigationIndexProvider);
+    final currentIndex = (rawIndex >= 4 || rawIndex < 0) ? 0 : rawIndex;
     
     // Mark current page as initialized
     if (!_initializedPages.contains(currentIndex)) {
@@ -70,10 +67,6 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
       });
     }
 
-    final appUserAsync = ref.watch(appUserProvider);
-    final userId = appUserAsync.valueOrNull?.uid;
-    final isEmailVerified = appUserAsync.valueOrNull?.isEmailVerified ?? true;
-
     return Stack(
       children: [
         Scaffold(
@@ -82,7 +75,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
             children: [
               IndexedStack(
                 index: currentIndex,
-                children: List.generate(5, (index) => _getPage(index)),
+                children: List.generate(4, (index) => _getPage(index)),
               ),
               const AnnouncementModalOrchestrator(),
             ],
@@ -94,7 +87,6 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
               final marketplaceUnreadCount = ref.watch(unreadNotificationsCountProvider('marketplace')).valueOrNull ?? 0;
               final housingUnreadCount = ref.watch(unreadNotificationsCountProvider('housing')).valueOrNull ?? 0;
               final chatUnreadCount = ref.watch(totalUnreadChatCountProvider(currentUserId)).valueOrNull ?? 0;
-              final notesUnreadCount = ref.watch(unreadNotificationsCountProvider('notes')).valueOrNull ?? 0;
 
               return Semantics(
                 label: 'Main Navigation Bar',
@@ -151,21 +143,6 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                       label: 'Housing',
                     ),
                     NavigationDestination(
-                      icon: notesUnreadCount > 0
-                        ? Badge(
-                            label: Text(notesUnreadCount > 9 ? '9+' : '$notesUnreadCount'),
-                            child: const Icon(Icons.menu_book_outlined, semanticLabel: 'Study Notes'),
-                          )
-                        : const Icon(Icons.menu_book_outlined, semanticLabel: 'Study Notes'),
-                      selectedIcon: notesUnreadCount > 0
-                        ? Badge(
-                            label: Text(notesUnreadCount > 9 ? '9+' : '$notesUnreadCount'),
-                            child: const Icon(Icons.menu_book_rounded, semanticLabel: 'Study Notes'),
-                          )
-                        : const Icon(Icons.menu_book_rounded, semanticLabel: 'Study Notes'),
-                      label: 'Notes',
-                    ),
-                    NavigationDestination(
                       icon: chatUnreadCount > 0
                         ? Badge(
                             label: Text(chatUnreadCount > 9 ? '9+' : '$chatUnreadCount'),
@@ -217,4 +194,3 @@ class _LazyPagePlaceholder extends StatelessWidget {
     );
   }
 }
-

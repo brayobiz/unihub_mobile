@@ -21,7 +21,6 @@ import '../../../../services/history_service.dart';
 import '../widgets/housing_card.dart';
 import '../../../../core/widgets/authorization_guard.dart';
 import '../../../../core/services/authorization_service.dart';
-import '../../../../core/location/controllers/campus_maps_controller.dart';
 import '../../../../core/constants/campus_constants.dart';
 
 class HousingDetailsScreen extends ConsumerWidget {
@@ -931,7 +930,6 @@ class _LocationMapSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final mapState = ref.watch(campusMapsControllerProvider);
     final listingCampus = CampusConstants.getById(listing.campus) ?? CampusConstants.getById(listing.university);
     
     final hasCoords = listing.latitude != null && listing.longitude != null;
@@ -1004,14 +1002,7 @@ class _LocationMapSection extends ConsumerWidget {
                           ),
                         ],
                       ),
-                    MarkerLayer(
-                      markers: mapState.allLandmarks.take(5).map((l) => Marker(
-                        point: LatLng(l.latitude, l.longitude),
-                        width: 30,
-                        height: 30,
-                        child: Icon(Icons.school, size: 16, color: theme.colorScheme.secondary.withOpacity(0.7)),
-                      )).toList(),
-                    ),
+
                   ],
                 ),
                 if (!hasCoords)

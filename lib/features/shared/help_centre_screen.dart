@@ -11,7 +11,6 @@ class HelpCentreScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final settingsAsync = ref.watch(systemSettingsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Help Center')),
@@ -24,7 +23,6 @@ class HelpCentreScreen extends ConsumerWidget {
           _buildFaqItem(context, 'Is it safe?', 'Ulify is for students on the same campus. Always meet in public places like the library or cafeteria and never pay before seeing the item.'),
           _buildFaqItem(context, 'How do I rent a house?', 'Browse the housing section and contact the "Housing Plug" (agent) via chat. We strongly advise against paying any "viewing fees" or deposits before seeing the property.'),
           _buildFaqItem(context, 'What is a "Verified Plug"?', 'Verified Plugs are housing agents who have undergone identity and campus affiliation checks by the Ulify team to ensure listing reliability.'),
-          _buildFaqItem(context, 'How do I apply for Gigs?', 'Find a task in the Gigs section, click "Apply", and message the poster. Be clear about your skills and availability.'),
           _buildFaqItem(context, 'How do I boost my listing?', 'Go to "My Listings" and click the "Boost" button. This uses community points to pin your item to the top of the category for 24 hours.'),
           _buildFaqItem(context, 'What is a Trust Score?', 'Your Trust Score (0-100%) is a reputation metric based on your ratings, university email verification, and successful transactions.'),
           _buildFaqItem(context, 'How can I verify my identity?', 'Go to Settings > Trust & Verification. You can verify your Student ID, National ID, or Professional status to gain badges and trust.'),

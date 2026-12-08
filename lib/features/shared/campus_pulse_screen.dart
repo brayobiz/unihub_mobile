@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:unihub_mobile/app/theme/app_colors.dart';
 import 'package:unihub_mobile/features/dashboard/controllers/smart_feed_controller.dart';
 import 'package:unihub_mobile/models/feed_type.dart';
@@ -11,7 +10,6 @@ import 'package:unihub_mobile/features/campus_filter/presentation/widgets/campus
 import '../housing/domain/models/housing_listing.dart';
 import '../notes/domain/models/note.dart';
 import '../marketplace/domain/models/listing.dart';
-import 'feed_repository.dart';
 
 class CampusPulseScreen extends ConsumerWidget {
   const CampusPulseScreen({super.key});
@@ -84,14 +82,13 @@ class CampusPulseScreen extends ConsumerWidget {
       data: (stats) => GridView.count(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: 2,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 16,
-        childAspectRatio: 1.5,
+        crossAxisCount: 3,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.1,
         children: [
           _StatCard(label: 'Marketplace', value: stats['listings'] ?? 0, icon: CategoryUtils.getIcon(FeedType.marketplace), color: CategoryUtils.getColor(FeedType.marketplace)),
           _StatCard(label: 'Study Notes', value: stats['notes'] ?? 0, icon: CategoryUtils.getIcon(FeedType.notes), color: CategoryUtils.getColor(FeedType.notes)),
-          _StatCard(label: 'Campus Gigs', value: stats['gigs'] ?? 0, icon: CategoryUtils.getIcon(FeedType.gig), color: CategoryUtils.getColor(FeedType.gig)),
           _StatCard(label: 'Housing', value: stats['housing'] ?? 0, icon: CategoryUtils.getIcon(FeedType.housing), color: CategoryUtils.getColor(FeedType.housing)),
         ],
       ),
@@ -170,11 +167,6 @@ class CampusPulseScreen extends ConsumerWidget {
         final l = item.originalData as Listing;
         context.push('/listing-detail/${l.id}', extra: l);
       }
-    } else if (item.model.type == FeedType.gig) {
-      if (item.originalData is FeedItem) {
-        final g = item.originalData as FeedItem;
-        context.push('/gig-detail/${g.id}', extra: g);
-      }
     }
   }
 }
@@ -191,7 +183,7 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -202,11 +194,11 @@ class _StatCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: color, size: 20),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             value.toString(),
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w800,
               color: theme.colorScheme.onSurface,
             ),
@@ -214,7 +206,7 @@ class _StatCard extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: theme.colorScheme.onSurfaceVariant,
             ),

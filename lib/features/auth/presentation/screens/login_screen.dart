@@ -94,9 +94,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final theme = Theme.of(context);
     final authState = ref.watch(authControllerProvider);
     
-    final isEmailSignInLoading = authState.isLoading && authState.operation == AuthOperation.emailSignIn;
-    final isGoogleSignInLoading = authState.isLoading && authState.operation == AuthOperation.googleSignIn;
-    final isAnyLoading = authState.isLoading;
+    // Audit: Enhanced loading state detection
+    final bool isAnyLoading = authState.isLoading;
+    final bool isEmailSignInLoading = isAnyLoading && authState.operation == AuthOperation.emailSignIn;
+    final bool isGoogleSignInLoading = isAnyLoading && authState.operation == AuthOperation.googleSignIn;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,

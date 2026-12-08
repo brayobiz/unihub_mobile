@@ -126,9 +126,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final theme = Theme.of(context);
     final authState = ref.watch(authControllerProvider);
     
-    final isEmailSignUpLoading = authState.isLoading && authState.operation == AuthOperation.emailSignUp;
-    final isGoogleSignInLoading = authState.isLoading && authState.operation == AuthOperation.googleSignIn;
-    final isAnyLoading = authState.isLoading;
+    // Audit: Enhanced loading state detection
+    final bool isAnyLoading = authState.isLoading;
+    final bool isEmailSignUpLoading = isAnyLoading && authState.operation == AuthOperation.emailSignUp;
+    final bool isGoogleSignInLoading = isAnyLoading && authState.operation == AuthOperation.googleSignIn;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,

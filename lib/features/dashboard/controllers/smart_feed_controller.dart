@@ -4,7 +4,6 @@ import 'package:unihub_mobile/features/marketplace/domain/models/listing_filter.
 import '../../marketplace/shared/providers.dart';
 import '../../housing/shared/providers.dart';
 import '../../notes/shared/providers.dart';
-import '../../gigs/shared/providers.dart';
 import '../../community/shared/providers.dart';
 import '../../../widgets/feed/feed_item_model.dart';
 import '../../../models/feed_type.dart' as widgets;
@@ -31,13 +30,10 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
   final marketplaceAsync = ref.watch(listingsProvider(ListingFilter(itemsLimit: 10)));
   final housingAsync = ref.watch(housingListingsProvider(10));
   final notesAsync = ref.watch(notesListingsProvider(10));
-  final gigsAsync = ref.watch(gigsFeedProvider);
   final communityAsync = ref.watch(communityFeedProvider);
   final roommatesAsync = ref.watch(roommateProfilesProvider);
 
-  // Harden for Production: Only return loading if we have NO data yet.
-  // This prevents UI shifts/flickers when background providers refresh on app resume.
-  final allProviders = [marketplaceAsync, housingAsync, notesAsync, gigsAsync, communityAsync, roommatesAsync];
+  final allProviders = [marketplaceAsync, housingAsync, notesAsync, communityAsync, roommatesAsync];
   final isInitialLoading = allProviders.any((p) => p.isLoading && !p.hasValue);
 
   if (isInitialLoading) {
@@ -47,7 +43,6 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
   final listings = marketplaceAsync.valueOrNull ?? [];
   final housing = housingAsync.valueOrNull ?? [];
   final notes = notesAsync.valueOrNull ?? [];
-  final gigs = gigsAsync.valueOrNull ?? [];
   final community = communityAsync.valueOrNull ?? [];
   final roommates = roommatesAsync.valueOrNull ?? [];
 
@@ -118,19 +113,6 @@ final smartFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>(
     ));
   }
 
-  for (var g in gigs) {
-    allItems.add(SmartFeedItem(
-      source: SmartFeedSource.fresh,
-      originalData: g,
-      model: FeedItemModel(
-        type: widgets.FeedType.gig,
-        title: g.title,
-        subtitle: '${g.price ?? 'Negotiable'} • ${g.authorName}',
-        time: 'Gigs',
-      ),
-    ));
-  }
-
   // Stable sorting by timestamp instead of shuffle for better UI reliability
   allItems.sort((a, b) {
     DateTime getDateTime(dynamic data) {
@@ -151,9 +133,8 @@ final campusPulseProvider = Provider.autoDispose<AsyncValue<Map<String, int>>>((
   final marketplaceAsync = ref.watch(listingsProvider(ListingFilter(itemsLimit: 20)));
   final housingAsync = ref.watch(housingListingsProvider(20));
   final notesAsync = ref.watch(notesListingsProvider(20));
-  final gigsAsync = ref.watch(gigsFeedProvider);
 
-  final allProviders = [marketplaceAsync, housingAsync, notesAsync, gigsAsync];
+  final allProviders = [marketplaceAsync, housingAsync, notesAsync];
   if (allProviders.any((p) => p.isLoading && !p.hasValue)) {
     return const AsyncValue.loading();
   }
@@ -162,12 +143,10 @@ final campusPulseProvider = Provider.autoDispose<AsyncValue<Map<String, int>>>((
     'listings': marketplaceAsync.valueOrNull?.length ?? 0,
     'housing': housingAsync.valueOrNull?.length ?? 0,
     'notes': notesAsync.valueOrNull?.length ?? 0,
-    'gigs': gigsAsync.valueOrNull?.length ?? 0,
   });
 });
 
 final personalizedRecommendationsProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>>>((ref) {
-  // Optimization: only watch specific user properties to avoid reloads on presence updates
   final userData = ref.watch(appUserProvider.select((userAsync) {
     final user = userAsync.valueOrNull;
     if (user == null) return null;
@@ -184,29 +163,23 @@ final personalizedRecommendationsProvider = Provider.autoDispose<AsyncValue<List
   return allFeedAsync.whenData((items) {
     if (userData == null) return items;
 
-    // Use browsing campus if set, otherwise fallback to user's university for personalization
-    // Normalize both to IDs
     final targetUniversity = browsingCampus ?? CampusConstants.resolveToId(userData.university) ?? userData.university;
     final userCampus = CampusConstants.resolveToId(userData.campus) ?? userData.campus;
 
-    // Filter items based on target campus or university
     final personalizedItems = items.where((item) {
       final data = item.originalData;
       if (data == null) return true;
 
-      // Check if it's housing and near campus
       if (item.model.type == widgets.FeedType.housing) {
         final itemUni = CampusConstants.resolveToId(data.university) ?? data.university;
         return itemUni == targetUniversity || (userCampus != null && data.location.contains(userCampus));
       }
 
-      // Check if it's notes and same course/uni
       if (item.model.type == widgets.FeedType.notes) {
         final itemUni = CampusConstants.resolveToId(data.university) ?? data.university;
         return itemUni == targetUniversity || data.course == userData.course;
       }
 
-      // Check if it's marketplace and same uni
       if (item.model.type == widgets.FeedType.marketplace) {
         final itemUni = CampusConstants.resolveToId(data.sellerUniversity) ?? data.sellerUniversity;
         return itemUni == targetUniversity;
@@ -215,7 +188,6 @@ final personalizedRecommendationsProvider = Provider.autoDispose<AsyncValue<List
       return true;
     }).toList();
 
-    // If we have personalized items, return them, otherwise fallback to general items
     return personalizedItems.isNotEmpty ? personalizedItems : items;
   });
 });
@@ -224,8 +196,6 @@ final trendingFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>
   final allFeedAsync = ref.watch(smartFeedProvider);
 
   return allFeedAsync.whenData((items) {
-    // Ranking logic: combination of source and engagement signals if available
-    // For now, let's sort by some mock popularity signals
     final sorted = List<SmartFeedItem>.from(items);
     sorted.sort((a, b) {
       int getScore(SmartFeedItem item) {
@@ -233,7 +203,6 @@ final trendingFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>
         int score = 0;
         if (data == null) return 0;
         
-        // Use available signals from models
         try {
           if (item.model.type == widgets.FeedType.marketplace) {
             score = (data.viewsCount ?? 0) + (data.savesCount ?? 0) * 2;
@@ -241,8 +210,6 @@ final trendingFeedProvider = Provider.autoDispose<AsyncValue<List<SmartFeedItem>
             score = (data.views ?? 0) + (data.saves ?? 0) * 2;
           } else if (item.model.type == widgets.FeedType.notes) {
             score = (data.downloadsCount ?? 0) * 3;
-          } else if (item.model.type == widgets.FeedType.gig) {
-            score = (data.likesCount ?? 0) * 2;
           }
         } catch (_) {}
         
@@ -261,9 +228,8 @@ final newItemsSummaryProvider = Provider.autoDispose<AsyncValue<Map<String, int>
   final marketplaceAsync = ref.watch(listingsProvider(ListingFilter(itemsLimit: 50)));
   final housingAsync = ref.watch(housingListingsProvider(50));
   final notesAsync = ref.watch(notesListingsProvider(50));
-  final gigsAsync = ref.watch(gigsFeedProvider);
 
-  final allProviders = [marketplaceAsync, housingAsync, notesAsync, gigsAsync];
+  final allProviders = [marketplaceAsync, housingAsync, notesAsync];
   if (allProviders.any((p) => p.isLoading && !p.hasValue)) {
     return const AsyncValue.loading();
   }
@@ -286,7 +252,6 @@ final newItemsSummaryProvider = Provider.autoDispose<AsyncValue<Map<String, int>
     'Marketplace': countNew(marketplaceAsync.valueOrNull ?? []),
     'Housing': countNew(housingAsync.valueOrNull ?? []),
     'Notes': countNew(notesAsync.valueOrNull ?? []),
-    'Gigs': countNew(gigsAsync.valueOrNull ?? []),
   };
 
   summary.removeWhere((key, value) => value == 0);
@@ -311,6 +276,3 @@ final recentActivityProvider = Provider.autoDispose<AsyncValue<List<SmartFeedIte
     return sorted.take(10).toList();
   });
 });
-
-
-

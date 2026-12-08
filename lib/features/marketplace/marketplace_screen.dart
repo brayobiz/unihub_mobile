@@ -711,48 +711,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> with Sing
             ),
           ),
 
-          Consumer(
-            builder: (context, ref, _) {
-              final user = ref.watch(appUserProvider).valueOrNull;
-              if (user == null || user.accountType == 'business') return const SizedBox.shrink();
-              
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: InkWell(
-                  onTap: () => context.push('/business-upgrade'),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: Colors.blue.withValues(alpha: 0.1), shape: BoxShape.circle),
-                          child: const Icon(Icons.business_center_rounded, color: Colors.blue, size: 18),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Upgrade to Business', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                              Text('Get a professional badge & pro tools', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                            ],
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right_rounded, color: Colors.grey, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }
-          ),
+          const SizedBox.shrink(),
           
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),

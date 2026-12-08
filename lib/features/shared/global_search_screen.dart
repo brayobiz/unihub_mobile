@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:unihub_mobile/app/theme/app_colors.dart';
 import 'package:unihub_mobile/features/dashboard/controllers/smart_feed_controller.dart';
 import 'package:unihub_mobile/models/feed_type.dart';
@@ -17,8 +16,6 @@ import '../auth/domain/models/app_user.dart';
 import '../auth/shared/providers.dart';
 import '../chat/shared/providers.dart';
 import '../chat/domain/models/chat_context.dart';
-import 'feed_repository.dart';
-import '../../widgets/feed/feed_item_model.dart';
 
 import '../../../core/utils/debouncer.dart';
 
@@ -87,7 +84,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           height: 44,
           margin: const EdgeInsets.only(right: 20),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceVariant.withValues(alpha: 0.3),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
           ),
@@ -215,7 +212,6 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               _SuggestionChip(label: 'Calculus Notes', icon: Icons.description_rounded, color: AppColors.notes, onTap: () => _setQuery('Calculus')),
               _SuggestionChip(label: 'iPhone 13', icon: Icons.smartphone_rounded, color: AppColors.marketplace, onTap: () => _setQuery('iPhone')),
               _SuggestionChip(label: 'Single Rooms', icon: Icons.home_rounded, color: AppColors.housing, onTap: () => _setQuery('Single')),
-              _SuggestionChip(label: 'Graphic Design', icon: Icons.palette_rounded, color: AppColors.gigs, onTap: () => _setQuery('Design')),
             ],
           ),
           const SizedBox(height: 40),
@@ -253,7 +249,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceVariant.withValues(alpha: 0.3),
+              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.search_off_rounded, size: 48, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5)),
@@ -316,11 +312,6 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       if (item.originalData is Listing) {
         final l = item.originalData as Listing;
         context.push('/listing-detail/${l.id}', extra: l);
-      }
-    } else if (item.model.type == FeedType.gig) {
-      if (item.originalData is FeedItem) {
-        final g = item.originalData as FeedItem;
-        context.push('/gig-detail/${g.id}', extra: g);
       }
     }
   }

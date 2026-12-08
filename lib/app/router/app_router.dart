@@ -66,9 +66,6 @@ import '../../features/shared/banned_screen.dart';
 import '../../features/shared/maintenance_screen.dart';
 import '../../features/shared/connection_error_screen.dart';
 import '../../features/community/community_screen.dart';
-import '../../features/gigs/gigs_screen.dart';
-import '../../features/confessions/confessions_screen.dart';
-import '../../features/campus_maps/presentation/screens/campus_maps_screen.dart';
 import '../../features/shared/feed_repository.dart';
 
 import '../../features/shared/add_feed_item_screen.dart';
@@ -88,7 +85,6 @@ import '../../features/admin/presentation/screens/audit_log_screen.dart';
 import '../../features/admin/presentation/screens/support_center_screen.dart';
 import '../../features/admin/presentation/screens/support_conversation_admin_screen.dart';
 import '../../features/admin/presentation/screens/announcement_management_screen.dart';
-import '../../features/admin/presentation/screens/event_approval_screen.dart';
 import '../../features/admin/presentation/screens/system_settings_screen.dart';
 import '../../features/admin/shared/providers.dart';
 import '../../features/admin/domain/models/verification_request.dart';
@@ -99,33 +95,12 @@ import '../../features/chat/presentation/screens/share_to_chat_screen.dart';
 import '../../features/auth/domain/models/app_user.dart';
 
 import '../../features/monetization/presentation/screens/business_upgrade_screen.dart';
-import '../../features/gigs/presentation/screens/gig_details_screen.dart';
-import '../../features/gigs/presentation/screens/apply_gig_screen.dart';
-import '../../features/gigs/presentation/screens/employer_dashboard_screen.dart';
-import '../../features/gigs/presentation/screens/freelancer_applications_screen.dart';
 
 import '../../features/trust/presentation/screens/trust_center_screen.dart';
 import '../../features/trust/presentation/screens/student_verification_screen.dart';
 import '../../features/trust/presentation/screens/identity_verification_screen.dart';
 import '../../features/trust/presentation/screens/professional_verification_screen.dart';
 import '../../features/trust/domain/models/professional_role.dart';
-
-import '../../features/events/presentation/screens/events_browse_screen.dart';
-import '../../features/events/presentation/screens/event_detail_screen.dart';
-import '../../features/events/presentation/screens/organizer_profile_screen.dart';
-import '../../features/events/presentation/screens/organizer_dashboard_screen.dart';
-import '../../features/events/presentation/screens/create_organizer_screen.dart';
-import '../../features/events/domain/models/organizer.dart';
-import '../../features/events/domain/models/event.dart';
-
-import '../../features/events/presentation/screens/manage_events_screen.dart';
-import '../../features/events/presentation/screens/create_event_screen.dart';
-import '../../features/events/presentation/screens/organizer_onboarding_screen.dart';
-
-import '../../features/events/presentation/screens/my_events_screen.dart';
-import '../../features/events/presentation/screens/events_list_screen.dart';
-
-import '../../features/events/presentation/screens/event_attendees_screen.dart';
 
 /// ULIFY AUTHENTICATION AUDIT - Phase 1.2 (Centralize Authentication Routing)
 /// Refactored to ensure the RouterNotifier (acting as the brain of the Splash process)
@@ -453,13 +428,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/campus-pulse',
         builder: (context, state) => const CampusPulseScreen(),
-      ),
-      GoRoute(
-        path: '/campus-map',
-        builder: (context, state) {
-          final eventId = state.uri.queryParameters['eventId'];
-          return CampusMapsScreen(initialEventId: eventId);
-        },
       ),
       GoRoute(
         path: '/main',
@@ -856,161 +824,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/community',
         builder: (context, state) => const CommunityScreen(),
       ),
-      GoRoute(path: '/gigs', builder: (context, state) => const GigsScreen()),
-      GoRoute(
-        path: '/confessions',
-        builder: (context, state) => const ConfessionsScreen(),
-      ),
-      // Events Routes
-      GoRoute(
-        path: '/events',
-        builder: (context, state) => const EventsBrowseScreen(),
-      ),
-      GoRoute(
-        path: '/events/list',
-        builder: (context, state) {
-          final title = state.uri.queryParameters['title'] ?? 'Events';
-          final filterStr = state.uri.queryParameters['filter'] ?? 'today';
-          final categoryId = state.uri.queryParameters['categoryId'];
 
-          final filter = EventListFilter.values.firstWhere(
-            (e) => e.name == filterStr,
-            orElse: () => EventListFilter.today,
-          );
-
-          return EventsListScreen(
-            title: title,
-            filter: filter,
-            categoryId: categoryId,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/events/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return EventDetailScreen(eventId: id);
-        },
-      ),
-      GoRoute(
-        path: '/my-events',
-        builder: (context, state) => const MyEventsScreen(),
-      ),
-      GoRoute(
-        path: '/organizers/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return OrganizerProfileScreen(organizerId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizers/:id/dashboard',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return OrganizerDashboardScreen(organizerId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizers/:id/events',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return ManageEventsScreen(organizerId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizers/:id/events/create',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          final extra = state.extra as Map<String, dynamic>?;
-          return CreateEventScreen(
-            organizerId: id,
-            campusId: extra?['campusId'] ?? 'uon_main',
-            event: extra?['duplicateEvent'] as Event?,
-            isDuplicating: extra?['duplicateEvent'] != null,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/organizers/:id/events/edit',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          final event = state.extra as Event;
-          return CreateEventScreen(
-            organizerId: id,
-            campusId: event.campusId,
-            event: event,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/events/:id/attendees',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return EventAttendeesScreen(eventId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizers/:id/edit',
-        builder: (context, state) {
-          final extra = state.extra;
-          if (extra is Organizer) {
-            return CreateOrganizerScreen(organizer: extra);
-          }
-          return const CreateOrganizerScreen();
-        },
-      ),
-      GoRoute(
-        path: '/organizer-onboarding',
-        name: 'organizer-onboarding',
-        builder: (context, state) => const OrganizerOnboardingScreen(),
-      ),
-      GoRoute(
-        path: '/become-organizer',
-        name: 'become-organizer',
-        builder: (context, state) {
-          final organizer = state.extra as Organizer?;
-          return CreateOrganizerScreen(organizer: organizer);
-        },
-      ),
-      GoRoute(
-        path: '/gig-detail/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          final extra = state.extra;
-
-          if (extra is FeedItem) {
-            return GigDetailsScreen(gig: extra, gigId: id);
-          }
-          if (extra is Map<String, dynamic>) {
-            try {
-              return GigDetailsScreen(gig: FeedItem.fromJson(extra), gigId: id);
-            } catch (_) {}
-          }
-
-          return GigDetailsScreen(gigId: id);
-        },
-      ),
-      GoRoute(
-        path: '/apply-gig',
-        builder: (context, state) {
-          final extra = state.extra;
-          if (extra is FeedItem) {
-            return ApplyGigScreen(gig: extra);
-          }
-          if (extra is Map<String, dynamic>) {
-            return ApplyGigScreen(gig: FeedItem.fromJson(extra));
-          }
-          return const Scaffold(body: Center(child: Text('Invalid gig data')));
-        },
-      ),
-      GoRoute(
-        path: '/employer-dashboard',
-        builder: (context, state) => const EmployerDashboardScreen(),
-      ),
-      GoRoute(
-        path: '/my-gig-applications',
-        builder: (context, state) => const FreelancerApplicationsScreen(),
-      ),
       GoRoute(
         path: '/trust-center',
         builder: (context, state) => const TrustCenterScreen(),
@@ -1105,20 +919,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-      GoRoute(
-        path: '/admin/events/approvals',
-        builder: (context, state) => const EventApprovalScreen(),
-      ),
-      GoRoute(
-        path: '/admin/events',
-        builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          return FeatureModerationScreen(
-            contentType: ContentType.events,
-            initialUserId: extra?['userId'] as String?,
-          );
-        },
-      ),
+
       GoRoute(
         path: '/admin/users',
         builder: (context, state) => const UserManagementScreen(),

@@ -17,8 +17,7 @@ class AnnouncementModalOrchestrator extends ConsumerWidget {
     switch (navIndex) {
       case 1: feature = 'marketplace'; break;
       case 2: feature = 'housing'; break;
-      case 3: feature = 'notes'; break;
-      case 4: feature = 'chat'; break;
+      case 3: feature = 'chat'; break;
       default: feature = null; // Dashboard / Global
     }
 

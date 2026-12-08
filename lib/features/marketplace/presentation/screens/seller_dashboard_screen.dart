@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:unihub_mobile/features/marketplace/shared/providers.dart';
 import 'package:unihub_mobile/features/auth/shared/providers.dart';
 import 'package:unihub_mobile/features/auth/domain/models/app_user.dart';
 import 'package:unihub_mobile/features/marketplace/domain/models/seller_stats.dart';
@@ -117,8 +116,6 @@ class _DashboardContent extends ConsumerWidget {
           _buildLockedGrowthCard(context)
         else ...[
           _buildActiveGrowthCard(context, isBusiness),
-          const SizedBox(height: 12),
-          if (!isBusiness) _buildBusinessUpsellCard(context),
         ],
       ],
     );
@@ -212,40 +209,7 @@ class _DashboardContent extends ConsumerWidget {
     );
   }
 
-  Widget _buildBusinessUpsellCard(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () => context.push('/business-upgrade'),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.primary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.1)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.business_center_rounded, color: Colors.blue, size: 24),
-            const SizedBox(width: 16),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Become a Business', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text(
-                    'Get a business badge and unlock pro analytics for free.',
-                    style: TextStyle(fontSize: 11, color: Colors.blueGrey),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.blue),
-          ],
-        ),
-      ),
-    );
-  }
+
 
   Widget _buildSmallBadge(BuildContext context, String label, Color color) {
     return Container(

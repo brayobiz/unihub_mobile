@@ -14,7 +14,6 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 }
 
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with WidgetsBindingObserver {
-  bool _isResending = false;
   Timer? _timer;
   int _resendCountdown = 0;
   Timer? _countdownTimer;
@@ -58,11 +57,22 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
   }
 
   Future<void> _checkVerificationStatus() async {
-    // Check silently without changing UI state to 'loading'
+    // Audit: Pass silent: false when manually triggered to show loading
     try {
-      await ref.read(authControllerProvider.notifier).checkVerificationStatus();
+      await ref.read(authControllerProvider.notifier).checkVerificationStatus(silent: false);
       
       if (mounted) {
+        final authState = ref.read(authControllerProvider);
+        if (authState.hasError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: ${authState.error.toString()}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+
         final user = ref.read(firebaseAuthProvider).currentUser;
         if (user != null && user.emailVerified) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -73,7 +83,6 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
             ),
           );
         } else {
-          // Only show message if they manually clicked, otherwise it's annoying
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Still waiting for verification... Please click the link in your email.'),
@@ -83,35 +92,33 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
         }
       }
     } catch (e) {
-      // Silent fail for polling
+      // Manual trigger might throw
     }
   }
 
   Future<void> _resendVerificationEmail() async {
     if (_resendCountdown > 0) return;
 
-    setState(() => _isResending = true);
-    try {
-      await ref.read(authControllerProvider.notifier).sendEmailVerification();
-      if (mounted) {
-        final state = ref.read(authControllerProvider);
-        if (state.hasError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: ${state.error.toString()}')),
-          );
-        } else {
-          _startResendCountdown();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Verification email resent! Please check your inbox.'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isResending = false);
+    await ref.read(authControllerProvider.notifier).sendEmailVerification();
+    
+    if (mounted) {
+      final state = ref.read(authControllerProvider);
+      if (state.hasError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${state.error.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      } else {
+        _startResendCountdown();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Verification email resent! Please check your inbox.'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     }
   }
@@ -120,6 +127,11 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = ref.watch(firebaseAuthProvider).currentUser;
+    final authState = ref.watch(authControllerProvider);
+
+    final isChecking = authState.isLoading && authState.operation == AuthOperation.checkVerification;
+    final isResending = authState.isLoading && authState.operation == AuthOperation.resendVerification;
+    final isAnyLoading = authState.isLoading;
 
     // Automatic Closure when verified (Phase 2.2)
     ref.listen(authStateProvider, (previous, next) {
@@ -220,9 +232,14 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
                 width: double.infinity,
                 height: 56,
                 child: FilledButton.icon(
-                  onPressed: _checkVerificationStatus,
-                  icon: const Icon(Icons.verified_user_rounded),
-                  label: const Text('I Have Verified', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                  onPressed: isAnyLoading ? null : _checkVerificationStatus,
+                  icon: isChecking 
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.verified_user_rounded),
+                  label: Text(
+                    isChecking ? 'Checking...' : 'I Have Verified', 
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)
+                  ),
                   style: FilledButton.styleFrom(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
@@ -232,8 +249,8 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
               const SizedBox(height: 16),
               
               TextButton(
-                onPressed: (_isResending || _resendCountdown > 0) ? null : _resendVerificationEmail,
-                child: _isResending 
+                onPressed: (isAnyLoading || _resendCountdown > 0) ? null : _resendVerificationEmail,
+                child: isResending
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(
                       _resendCountdown > 0 

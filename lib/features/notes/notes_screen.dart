@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../auth/shared/providers.dart';
 import 'shared/providers.dart';
 import 'presentation/widgets/discover_tab.dart';
@@ -9,8 +8,6 @@ import 'presentation/widgets/library_tab.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/notification_badge.dart';
 import 'package:unihub_mobile/features/announcements/presentation/widgets/announcement_display.dart';
-import 'package:unihub_mobile/core/widgets/authorization_guard.dart';
-import 'package:unihub_mobile/core/services/authorization_service.dart';
 import 'package:unihub_mobile/features/campus_filter/presentation/widgets/campus_filter_selector.dart';
 
 class NotesScreen extends ConsumerStatefulWidget {
@@ -50,10 +47,27 @@ class _NotesScreenState extends ConsumerState<NotesScreen> with SingleTickerProv
         backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         leading: Builder(
-          builder: (context) => IconButton(
-            icon: Icon(Icons.menu_rounded, color: theme.colorScheme.onSurface),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
+          builder: (context) {
+            final canPop = ModalRoute.of(context)?.canPop ?? false;
+            return IconButton(
+              icon: Icon(
+                canPop ? Icons.arrow_back_rounded : Icons.menu_rounded,
+                color: theme.colorScheme.onSurface,
+              ),
+              tooltip: canPop ? 'Back' : 'Open menu',
+              onPressed: () {
+                if (canPop) {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/main');
+                  }
+                } else {
+                  Scaffold.of(context).openDrawer();
+                }
+              },
+            );
+          },
         ),
         title: Text(
           'Ulify Study',
@@ -168,7 +182,6 @@ class NoteFilterSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final selectedType = ref.watch(notesTypeFilterProvider);
     final selectedYear = ref.watch(notesYearFilterProvider);
-    final user = ref.watch(appUserProvider).valueOrNull;
 
     final noteTypes = ['All', 'Lecture Note', 'Revision Kit', 'Assignment', 'Past Paper', 'Summary'];
     final years = ['All', '1', '2', '3', '4', '5', '6'];

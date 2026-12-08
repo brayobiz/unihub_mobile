@@ -3,13 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:unihub_mobile/app/theme/app_colors.dart';
 import '../features/auth/shared/providers.dart';
-import '../features/housing/shared/providers.dart';
-import '../features/trust/domain/models/professional_role.dart';
-import '../features/trust/domain/models/verification_application.dart';
-import '../features/trust/presentation/providers/trust_providers.dart';
-import '../features/events/shared/providers.dart';
-import '../features/events/domain/models/organizer.dart';
-import '../features/shared/about_screen.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -18,7 +11,7 @@ class AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
-    // Optimization: only watch isAdmin to avoid reloads on presence updates
+    // Optimization: watch appUser for role and email verification status
     final appUser = ref.watch(appUserProvider).valueOrNull;
     final isAdmin = appUser?.isAdmin ?? false;
     final isEmailVerified = appUser?.isEmailVerified ?? true;
@@ -27,7 +20,7 @@ class AppDrawer extends ConsumerWidget {
       backgroundColor: theme.colorScheme.surface,
       child: Column(
         children: [
-          // Simplified Header / Branding
+          // Header / Branding
           Container(
             width: double.infinity,
             padding: EdgeInsets.fromLTRB(
@@ -49,13 +42,16 @@ class AppDrawer extends ConsumerWidget {
                     const Icon(Icons.hub_rounded, color: Colors.white, size: 40),
                     if (!isEmailVerified)
                       GestureDetector(
-                        onTap: () => context.push('/verify-email'),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          context.push('/verify-email');
+                        },
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.white.withOpacity(0.3)),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
@@ -71,14 +67,14 @@ class AppDrawer extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Ulify Services',
+                  'Ulify Campus Hub',
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  'Your campus ecosystem',
+                  'Tools, Settings & Support',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: Colors.white70,
                   ),
@@ -91,167 +87,67 @@ class AppDrawer extends ConsumerWidget {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                _sectionHeader(context, 'Campus Life'),
+                _sectionHeader(context, 'Core Tools'),
                 _drawerItem(
                   context,
-                  Icons.groups_outlined,
-                  'Community',
+                  Icons.menu_book_outlined,
+                  'Study Notes',
                   onTap: () {
-                    context.push('/community');
+                    Navigator.of(context).pop();
+                    context.push('/notes');
                   },
                 ),
                 _drawerItem(
                   context,
-                  Icons.work_outline,
-                  'Student Gigs',
+                  Icons.bookmark_border_rounded,
+                  'Saved Items',
                   onTap: () {
-                    context.push('/gigs');
+                    Navigator.of(context).pop();
+                    context.push('/saved');
                   },
                 ),
                 _drawerItem(
                   context,
-                  Icons.favorite_border_rounded,
-                  'Confessions',
+                  Icons.verified_user_outlined,
+                  'Student Verification',
                   onTap: () {
-                    context.push('/confessions');
-                  },
-                ),
-                _drawerItem(
-                  context,
-                  Icons.calendar_today_outlined,
-                  'My Events',
-                  onTap: () {
-                    context.push('/my-events');
+                    Navigator.of(context).pop();
+                    context.push('/student-verification');
                   },
                 ),
 
                 const Divider(),
-                _sectionHeader(context, 'Campus Tools'),
+                _sectionHeader(context, 'Settings'),
                 _drawerItem(
                   context,
-                  Icons.map_outlined,
-                  'Campus Map',
-                  onTap: () => context.push('/campus-map'),
+                  Icons.settings_outlined,
+                  'App Settings',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push('/settings');
+                  },
                 ),
                 _drawerItem(
                   context,
-                  Icons.event_note_outlined,
-                  'Events & Clubs',
-                  onTap: () => context.push('/events'),
-                ),
-                if (appUser?.verifiedRoles.contains('housePlug') ?? false)
-                  _drawerItem(
-                    context,
-                    Icons.home_work_outlined,
-                    'Plug Dashboard',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.push('/plug-dashboard');
-                    },
-                  ),
-                Consumer(
-                  builder: (context, ref, _) {
-                    final managedAsync = ref.watch(
-                      userManagedOrganizersProvider,
-                    );
-                    return managedAsync.when(
-                      data: (orgs) {
-                        final approvedOrgs = orgs
-                            .where(
-                              (o) =>
-                                  o.verificationStatus ==
-                                      OrganizerVerificationStatus.verified ||
-                                  o.verificationStatus ==
-                                      OrganizerVerificationStatus.official,
-                            )
-                            .toList();
-
-                        final activeApp = orgs.firstWhere(
-                          (o) =>
-                              o.verificationStatus ==
-                                  OrganizerVerificationStatus.draft ||
-                              o.verificationStatus ==
-                                  OrganizerVerificationStatus.submitted ||
-                              o.verificationStatus ==
-                                  OrganizerVerificationStatus.underReview ||
-                              o.verificationStatus ==
-                                  OrganizerVerificationStatus.rejected,
-                          orElse: () => orgs.isNotEmpty
-                              ? orgs.first
-                              : Organizer(
-                                  id: '',
-                                  ownerId: '',
-                                  name: '',
-                                  bio: '',
-                                  campusId: '',
-                                  createdAt: DateTime.now(),
-                                ),
-                        );
-
-                        final hasActiveApp =
-                            activeApp.id.isNotEmpty &&
-                            !approvedOrgs.any((o) => o.id == activeApp.id);
-
-                        if (approvedOrgs.isNotEmpty) {
-                          return _drawerItem(
-                            context,
-                            Icons.dashboard_customize_outlined,
-                            'My Organizer Profiles',
-                            onTap: () {
-                              if (approvedOrgs.length == 1) {
-                                context.push(
-                                  '/organizers/${approvedOrgs.first.id}/dashboard',
-                                );
-                              } else {
-                                context.push('/events');
-                              }
-                            },
-                          );
-                        }
-
-                        if (hasActiveApp) {
-                          final isRejected =
-                              activeApp.verificationStatus ==
-                              OrganizerVerificationStatus.rejected;
-                          return _drawerItem(
-                            context,
-                            isRejected
-                                ? Icons.edit_note_rounded
-                                : Icons.hourglass_empty_rounded,
-                            isRejected
-                                ? 'Application Needs Attention'
-                                : 'Application Processing',
-                            onTap: () {
-                              if (isRejected) {
-                                context.pushNamed(
-                                  'become-organizer',
-                                  extra: activeApp,
-                                );
-                              } else {
-                                context.push(
-                                  '/organizers/${activeApp.id}/dashboard',
-                                );
-                              }
-                            },
-                          );
-                        }
-
-                        return _drawerItem(
-                          context,
-                          Icons.add_business_outlined,
-                          'Become an Organizer',
-                          onTap: () =>
-                              context.pushNamed('organizer-onboarding'),
-                        );
-                      },
-                      loading: () => const SizedBox.shrink(),
-                      error: (_, __) => const SizedBox.shrink(),
-                    );
+                  Icons.person_outline_rounded,
+                  'Profile & Account',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push('/profile');
                   },
                 ),
 
                 const Divider(),
-                _sectionHeader(context, 'Platform'),
+                _sectionHeader(context, 'Support'),
+                _drawerItem(
+                  context,
+                  Icons.help_outline_rounded,
+                  'Help & Support',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push('/help');
+                  },
+                ),
                 _drawerItem(
                   context,
                   Icons.info_outline,
@@ -269,7 +165,10 @@ class AppDrawer extends ConsumerWidget {
                     context,
                     Icons.admin_panel_settings_outlined,
                     'Admin Dashboard',
-                    onTap: () => context.push('/admin/dashboard'),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push('/admin/dashboard');
+                    },
                   ),
                 ],
               ],
@@ -279,9 +178,9 @@ class AppDrawer extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.all(20.0),
             child: Text(
-              'v1.0.1+3',
+              'v1.1.0',
               style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
             ),
           ),
@@ -293,13 +192,13 @@ class AppDrawer extends ConsumerWidget {
   Widget _sectionHeader(BuildContext context, String title) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       child: Text(
         title.toUpperCase(),
         style: theme.textTheme.labelSmall?.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.bold,
-          color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           letterSpacing: 1.2,
         ),
       ),
@@ -312,9 +211,7 @@ class AppDrawer extends ConsumerWidget {
     String title, {
     Color? color,
     required VoidCallback onTap,
-    bool showInV1 = true,
   }) {
-    if (!showInV1) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return ListTile(
       leading: Icon(
@@ -334,7 +231,7 @@ class AppDrawer extends ConsumerWidget {
       trailing: Icon(
         Icons.chevron_right,
         size: 18,
-        color: color ?? theme.colorScheme.onSurfaceVariant.withOpacity(0.3),
+        color: color ?? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
       ),
       onTap: onTap,
     );

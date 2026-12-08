@@ -18,6 +18,8 @@ enum AuthOperation {
   deleteAccount,
   updateProfile,
   completeOnboarding,
+  resendVerification,
+  checkVerification,
 }
 
 class AuthControllerState {
@@ -29,7 +31,7 @@ class AuthControllerState {
     this.operation = AuthOperation.none,
   });
 
-  bool get isLoading => status.isLoading;
+  bool get isLoading => status is AsyncLoading || status.isLoading;
   bool get hasError => status.hasError;
   Object? get error => status.error;
 
@@ -42,6 +44,17 @@ class AuthControllerState {
       operation: operation ?? this.operation,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AuthControllerState &&
+          runtimeType == other.runtimeType &&
+          status == other.status &&
+          operation == other.operation;
+
+  @override
+  int get hashCode => status.hashCode ^ operation.hashCode;
 }
 
 class AuthController extends StateNotifier<AuthControllerState> {
@@ -59,36 +72,38 @@ class AuthController extends StateNotifier<AuthControllerState> {
 
   Future<void> signIn(String email, String password) async {
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.emailSignIn,
     );
     final result = await AsyncValue.guard(() async {
       await _authRepository.signInWithEmailAndPassword(email, password);
-      await _ref.read(notificationServiceProvider).init(); // Refresh token/permission
+      await _ref.read(notificationServiceProvider).init();
     });
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
 
   Future<void> signInWithGoogle() async {
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.googleSignIn,
     );
     final result = await AsyncValue.guard(() async {
       await _authRepository.signInWithGoogle();
-      await _ref.read(notificationServiceProvider).init(); // Refresh token/permission
+      await _ref.read(notificationServiceProvider).init();
     });
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
@@ -99,7 +114,7 @@ class AuthController extends StateNotifier<AuthControllerState> {
     required String fullName,
   }) async {
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.emailSignUp,
     );
     final result = await AsyncValue.guard(() async {
@@ -108,20 +123,21 @@ class AuthController extends StateNotifier<AuthControllerState> {
         password: password,
         fullName: fullName,
       );
-      await _ref.read(notificationServiceProvider).init(); // Refresh token/permission
+      await _ref.read(notificationServiceProvider).init();
     });
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
 
   Future<void> signOut() async {
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.signOut,
     );
     try {
@@ -147,44 +163,56 @@ class AuthController extends StateNotifier<AuthControllerState> {
     });
 
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
 
   Future<void> resetPassword(String email) async {
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.resetPassword,
     );
     final result = await AsyncValue.guard(() => _authRepository.resetPassword(email));
     if (mounted) {
-      state = state.copyWith(status: result);
+      if (!result.hasError) {
+        resetState();
+      } else {
+        state = state.copyWith(status: result);
+      }
     }
   }
 
   Future<void> sendEmailVerification() async {
     state = state.copyWith(
-      status: const AsyncValue.loading(),
-      operation: AuthOperation.none, // Generic operation
+      status: const AsyncLoading<void>(),
+      operation: AuthOperation.resendVerification,
     );
     final result = await AsyncValue.guard(() => _authRepository.sendEmailVerification());
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
 
-  Future<void> checkVerificationStatus() async {
+  Future<void> checkVerificationStatus({bool silent = true}) async {
     final user = _ref.read(firebaseAuthProvider).currentUser;
     if (user == null) return;
 
-    // Use a lighter operation if we're polling
-    await AsyncValue.guard(() async {
+    if (!silent) {
+      state = state.copyWith(
+        status: const AsyncLoading<void>(),
+        operation: AuthOperation.checkVerification,
+      );
+    }
+
+    final result = await AsyncValue.guard(() async {
       await user.reload();
       final updatedUser = _ref.read(firebaseAuthProvider).currentUser;
       
@@ -197,6 +225,13 @@ class AuthController extends StateNotifier<AuthControllerState> {
         _ref.invalidate(appUserProvider);
       }
     });
+
+    if (mounted && !silent) {
+      state = state.copyWith(status: result);
+      if (!result.hasError) {
+        resetState();
+      }
+    }
   }
 
   Future<void> updateProfile({
@@ -215,7 +250,7 @@ class AuthController extends StateNotifier<AuthControllerState> {
     final String? resolvedUniversity = CampusConstants.resolveToId(university) ?? university;
 
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.updateProfile,
     );
     final result = await AsyncValue.guard(() => _authRepository.updateProfile(
@@ -230,9 +265,10 @@ class AuthController extends StateNotifier<AuthControllerState> {
     ));
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
@@ -247,22 +283,23 @@ class AuthController extends StateNotifier<AuthControllerState> {
     }
 
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.completeOnboarding,
     );
     final result = await AsyncValue.guard(() => _authRepository.updateOnboardingStatus(user.uid, true));
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
 
   Future<void> deleteAccount() async {
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.deleteAccount,
     );
     final result = await AsyncValue.guard(() async {
@@ -271,10 +308,11 @@ class AuthController extends StateNotifier<AuthControllerState> {
     });
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         _ref.read(accountDeletedProvider.notifier).state = true;
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
@@ -284,7 +322,7 @@ class AuthController extends StateNotifier<AuthControllerState> {
     if (user == null) return;
 
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.updateProfile,
     );
     final result = await AsyncValue.guard(() => _authRepository.updateProfile(
@@ -293,9 +331,10 @@ class AuthController extends StateNotifier<AuthControllerState> {
     ));
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
@@ -305,7 +344,7 @@ class AuthController extends StateNotifier<AuthControllerState> {
     if (user == null) return;
 
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.updateProfile,
     );
     final result = await AsyncValue.guard(() => _authRepository.updateProfile(
@@ -314,9 +353,10 @@ class AuthController extends StateNotifier<AuthControllerState> {
     ));
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
@@ -326,15 +366,16 @@ class AuthController extends StateNotifier<AuthControllerState> {
     if (user == null) return;
     
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.none,
     );
     final result = await AsyncValue.guard(() => _authRepository.blockUser(user.uid, blockedUid));
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }
@@ -344,15 +385,16 @@ class AuthController extends StateNotifier<AuthControllerState> {
     if (user == null) return;
     
     state = state.copyWith(
-      status: const AsyncValue.loading(),
+      status: const AsyncLoading<void>(),
       operation: AuthOperation.none,
     );
     final result = await AsyncValue.guard(() => _authRepository.unblockUser(user.uid, blockedUid));
     
     if (mounted) {
-      state = state.copyWith(status: result);
       if (!result.hasError) {
         resetState();
+      } else {
+        state = state.copyWith(status: result);
       }
     }
   }

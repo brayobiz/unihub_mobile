@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:unihub_mobile/app/theme/app_colors.dart';
 import 'package:unihub_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import '../../features/shared/feed_repository.dart';
-import '../../models/feed_type.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/shared/providers.dart';
 import 'package:unihub_mobile/core/constants/campus_constants.dart';
@@ -58,19 +56,17 @@ class FeedCard extends ConsumerWidget {
                 CircleAvatar(
                   backgroundColor: color.withValues(alpha: 0.1),
                   radius: 20,
-                  child: item.type == FeedType.confession 
-                      ? Icon(Icons.favorite, color: color, size: 20)
-                      : (item.authorPhotoUrl != null 
-                          ? ClipOval(
-                              child: CachedNetworkImage(
-                                imageUrl: item.authorPhotoUrl!,
-                                fit: BoxFit.cover,
-                                memCacheWidth: 80, // Optimized for small size
-                                width: 40,
-                                height: 40,
-                              ),
-                            )
-                          : Icon(Icons.person, color: color)),
+                  child: item.authorPhotoUrl != null 
+                      ? ClipOval(
+                          child: CachedNetworkImage(
+                            imageUrl: item.authorPhotoUrl!,
+                            fit: BoxFit.cover,
+                            memCacheWidth: 80,
+                            width: 40,
+                            height: 40,
+                          ),
+                        )
+                      : Icon(Icons.person, color: color),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -78,7 +74,7 @@ class FeedCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.type == FeedType.confession ? 'Anonymous' : item.authorName,
+                        item.authorName,
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: theme.colorScheme.onSurface,
@@ -109,7 +105,6 @@ class FeedCard extends ConsumerWidget {
                     final currentUser = ref.read(appUserProvider).valueOrNull;
                     final isBlocked = currentUser?.blockedUids.contains(item.authorId) ?? false;
                     final isNotMe = currentUser?.uid != item.authorId;
-                    final isNotConfession = item.type != FeedType.confession;
 
                     return [
                       if (showDelete)
@@ -117,7 +112,7 @@ class FeedCard extends ConsumerWidget {
                           value: 'delete', 
                           child: Text('Delete', style: TextStyle(color: theme.colorScheme.error))
                         ),
-                      if (isNotMe && isNotConfession)
+                      if (isNotMe)
                         PopupMenuItem(
                           value: 'message', 
                           child: Text('Message Author', style: TextStyle(color: theme.colorScheme.onSurface))
@@ -126,7 +121,7 @@ class FeedCard extends ConsumerWidget {
                         value: 'report', 
                         child: Text('Report', style: TextStyle(color: theme.colorScheme.onSurface))
                       ),
-                      if (isNotMe && isNotConfession)
+                      if (isNotMe)
                         PopupMenuItem(
                           value: 'block', 
                           child: Text(isBlocked ? 'Unblock Author' : 'Block Author', style: TextStyle(color: theme.colorScheme.error))
@@ -288,11 +283,9 @@ class FeedCard extends ConsumerWidget {
 
   void _shareItem(BuildContext context, WidgetRef ref) {
     final chatContext = ChatContext(
-      type: item.type == FeedType.gig ? 'gig' : 'feed',
+      type: 'feed',
       id: item.id,
-      title: item.title.isEmpty 
-          ? (item.type == FeedType.confession ? 'Confession' : (item.type == FeedType.gig ? 'Gig' : 'Community Post'))
-          : item.title,
+      title: item.title.isEmpty ? 'Community Post' : item.title,
       thumbnail: item.images.isNotEmpty ? item.images.first : null,
       metadata: {
         'subtitle': item.subtitle,

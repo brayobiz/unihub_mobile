@@ -74,7 +74,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final authState = ref.watch(authControllerProvider);
-    final isLoading = authState.isLoading;
+    
+    // Audit: Enhanced loading state detection
+    final bool isAnyLoading = authState.isLoading;
+    final bool isResetLoading = isAnyLoading && authState.operation == AuthOperation.resetPassword;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -109,13 +112,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               hintText: 'Email',
               icon: Icons.email_outlined,
               keyboardType: TextInputType.emailAddress,
-              enabled: !isLoading,
+              enabled: !isAnyLoading,
             ),
             const SizedBox(height: 32),
             AuthButton(
               text: 'Send Link',
-              isLoading: isLoading,
-              onPressed: _onResetPassword,
+              isLoading: isResetLoading,
+              onPressed: isAnyLoading ? null : _onResetPassword,
             ),
           ],
         ),
