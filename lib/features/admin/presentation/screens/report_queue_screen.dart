@@ -389,10 +389,6 @@ class _ReportListItem extends StatelessWidget {
         icon = Icons.description;
         color = AppColors.notes;
         break;
-      case ReportType.event:
-        icon = Icons.event;
-        color = AppColors.primary;
-        break;
     }
 
     return Container(

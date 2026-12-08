@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../features/auth/domain/models/app_user.dart';
 import '../../features/auth/shared/providers.dart';
 
 enum UlifyFeature {
@@ -19,19 +16,10 @@ enum UlifyFeature {
   communityRead,
   communityPost,
   
-  // Confessions
-  confessionsRead,
-  confessionsPost,
-  
   // Notes
   notesBrowse,
   notesUpload,
   notesDownload,
-  
-  // Events
-  eventsBrowse,
-  eventsRSVP,
-  eventsOrganize,
   
   // Chat
   chatStart,
@@ -42,11 +30,6 @@ enum UlifyFeature {
   
   // Admin
   adminDashboard,
-
-  // Student Gigs
-  gigsBrowse,
-  gigsPost,
-  gigsApply,
 }
 
 enum AccessStatus {
@@ -71,7 +54,6 @@ class AuthorizationService {
     final user = _ref.read(appUserProvider).valueOrNull;
     
     // 1. If not logged in at all, most things are denied or limited by router anyway.
-    // Assuming this is called within an authenticated session for most cases.
     if (user == null) return AccessStatus.denied;
 
     switch (feature) {
@@ -79,25 +61,18 @@ class AuthorizationService {
       case UlifyFeature.marketplaceBrowse:
       case UlifyFeature.housingBrowse:
       case UlifyFeature.communityRead:
-      case UlifyFeature.confessionsRead:
       case UlifyFeature.notesBrowse:
-      case UlifyFeature.eventsBrowse:
       case UlifyFeature.profileView:
       case UlifyFeature.profileEdit:
-      case UlifyFeature.gigsBrowse:
         return AccessStatus.granted;
 
       // Requires Verified Email (Level 3)
       case UlifyFeature.marketplacePost:
       case UlifyFeature.marketplaceContact:
       case UlifyFeature.communityPost:
-      case UlifyFeature.confessionsPost:
       case UlifyFeature.notesDownload:
-      case UlifyFeature.eventsRSVP:
       case UlifyFeature.chatStart:
       case UlifyFeature.housingContact:
-      case UlifyFeature.gigsPost:
-      case UlifyFeature.gigsApply:
         return user.isEmailVerified ? AccessStatus.granted : AccessStatus.needsEmailVerification;
 
       // Requires Additional Permissions (Level 4)
@@ -115,13 +90,6 @@ class AuthorizationService {
             ? AccessStatus.granted 
             : AccessStatus.needsRole;
 
-      case UlifyFeature.eventsOrganize:
-        // Must have an approved organizer profile (handled by logic elsewhere too, but here for consistency)
-        if (user.isAdmin) return AccessStatus.granted;
-        // This usually requires email verification + student status
-        if (!user.isEmailVerified) return AccessStatus.needsEmailVerification;
-        return user.roles.contains('organizer') ? AccessStatus.granted : AccessStatus.needsRole;
-
       case UlifyFeature.adminDashboard:
         return user.isAdmin ? AccessStatus.granted : AccessStatus.needsRole;
     }
@@ -138,7 +106,6 @@ class AuthorizationService {
       UlifyFeature.housingBrowse,
       UlifyFeature.communityRead,
       UlifyFeature.notesBrowse,
-      UlifyFeature.gigsBrowse,
     ];
 
     return reminderFeatures.contains(feature);

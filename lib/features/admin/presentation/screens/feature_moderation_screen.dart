@@ -146,8 +146,6 @@ class _FeatureModerationScreenState extends ConsumerState<FeatureModerationScree
       statuses = ['active', 'sold', 'paused', 'expired', 'archived', 'removed', 'flagged'];
     } else if (widget.contentType == ContentType.housing) {
       statuses = ['available', 'taken', 'pendingReview', 'reported', 'archived', 'removed'];
-    } else if (widget.contentType == ContentType.events) {
-      statuses = ['submitted', 'approved', 'scheduled', 'live', 'ended', 'archived', 'removed'];
     }
 
     return Container(
@@ -312,7 +310,6 @@ class _FeatureModerationScreenState extends ConsumerState<FeatureModerationScree
       case ContentType.marketplace: icon = Icons.shopping_bag; break;
       case ContentType.housing: icon = Icons.home; break;
       case ContentType.notes: icon = Icons.description; break;
-      case ContentType.events: icon = Icons.event; break;
     }
     return Container(
       width: 60, height: 60,
@@ -441,9 +438,7 @@ class _FeatureModerationScreenState extends ConsumerState<FeatureModerationScree
               title: const Text('View Full Details'),
               onTap: () {
                 Navigator.pop(context);
-                if (widget.contentType == ContentType.events) {
-                  context.push('/events/${item.id}');
-                } else if (widget.contentType == ContentType.marketplace) {
+                if (widget.contentType == ContentType.marketplace) {
                   context.push('/listing-detail/${item.id}');
                 } else if (widget.contentType == ContentType.housing) {
                   context.push('/housing-detail/${item.id}');
@@ -452,15 +447,7 @@ class _FeatureModerationScreenState extends ConsumerState<FeatureModerationScree
                 }
               },
             ),
-            if (widget.contentType == ContentType.events && item.status == 'submitted')
-              ListTile(
-                leading: const Icon(Icons.check_circle_outline, color: AppColors.success),
-                title: const Text('Approve Event', style: TextStyle(color: AppColors.success)),
-                onTap: () {
-                  Navigator.pop(context);
-                  _confirmAction('approved', item);
-                },
-              ),
+
             if (item.status != 'removed')
               ListTile(
                 leading: const Icon(Icons.delete, color: AppColors.error),

@@ -358,10 +358,6 @@ class AdminService {
       body = 'Your ${request.type.name} verification was not approved. Reason: ${reason ?? "Please review your details"}';
     }
 
-    if (request.type == AdminVerificationType.organizer) {
-      deepLink = '/organizers/${request.metadata['organizerId']}/dashboard';
-    }
-
     await _eventService.publishEvent(PlatformEvent(
       id: '',
       type: type,

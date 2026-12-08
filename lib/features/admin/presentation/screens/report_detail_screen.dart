@@ -247,13 +247,12 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
                     style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 16),
-                  if (widget.report.type == ReportType.marketplace || widget.report.type == ReportType.housing || widget.report.type == ReportType.note || widget.report.type == ReportType.event)
+                  if (widget.report.type == ReportType.marketplace || widget.report.type == ReportType.housing || widget.report.type == ReportType.note)
                     ElevatedButton(
                       onPressed: () {
                         String path = '/admin/marketplace';
                         if (widget.report.type == ReportType.housing) path = '/admin/housing';
                         if (widget.report.type == ReportType.note) path = '/admin/notes';
-                        if (widget.report.type == ReportType.event) path = '/admin/events';
                         context.push(path);
                       },
                       child: const Text('Open Content Queue'),

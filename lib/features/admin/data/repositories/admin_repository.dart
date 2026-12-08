@@ -12,7 +12,6 @@ import '../../../../features/shared/domain/models/uni_notification.dart';
 import '../../../marketplace/domain/models/listing.dart';
 import '../../../housing/domain/models/housing_listing.dart';
 import '../../../notes/domain/models/note.dart';
-import '../../../events/domain/models/event.dart';
 import '../../../auth/domain/models/app_user.dart';
 import '../../domain/models/audit_log.dart';
 import '../../../chat/domain/models/conversation.dart';
@@ -58,8 +57,6 @@ class AdminRepository {
           .where('status', isEqualTo: 'pending').count().get(),
       _firestore.collection('verification_applications')
           .where('status', isEqualTo: 'pending').count().get(),
-      _firestore.collection('organizer_verification_requests')
-          .where('status', isEqualTo: 'pending').count().get(),
           
       // Reports
       _firestore.collection('reports').where('status', isEqualTo: 'pending').count().get(),
@@ -83,14 +80,9 @@ class AdminRepository {
       _firestore.collection('announcements')
           .where('status', whereIn: ['published', 'scheduled'])
           .get(),
-
-      // Events
-      _firestore.collection('events').count().get(),
-      _firestore.collection('events')
-          .where('status', isEqualTo: 'submitted').count().get(),
     ]);
 
-    final announcementsSnap = results[13] as QuerySnapshot;
+    final announcementsSnap = results[12] as QuerySnapshot;
     final activeAnnouncements = announcementsSnap.docs.where((doc) {
       final data = doc.data() as Map<String, dynamic>;
       final publishAt = (data['publishAt'] as Timestamp?)?.toDate();
@@ -109,16 +101,13 @@ class AdminRepository {
       totalNotes: (results[3] as AggregateQuerySnapshot).count ?? 0,
       pendingVerifications: ((results[4] as AggregateQuerySnapshot).count ?? 0) + 
                            ((results[5] as AggregateQuerySnapshot).count ?? 0) + 
-                           ((results[6] as AggregateQuerySnapshot).count ?? 0) +
-                           ((results[7] as AggregateQuerySnapshot).count ?? 0),
-      totalReports: ((results[8] as AggregateQuerySnapshot).count ?? 0) + 
-                    ((results[9] as AggregateQuerySnapshot).count ?? 0),
-      newUsersToday: (results[10] as AggregateQuerySnapshot).count ?? 0,
-      resolvedReports: (results[11] as AggregateQuerySnapshot).count ?? 0,
-      openSupportTickets: (results[12] as AggregateQuerySnapshot).count ?? 0,
+                           ((results[6] as AggregateQuerySnapshot).count ?? 0),
+      totalReports: ((results[7] as AggregateQuerySnapshot).count ?? 0) + 
+                    ((results[8] as AggregateQuerySnapshot).count ?? 0),
+      newUsersToday: (results[9] as AggregateQuerySnapshot).count ?? 0,
+      resolvedReports: (results[10] as AggregateQuerySnapshot).count ?? 0,
+      openSupportTickets: (results[11] as AggregateQuerySnapshot).count ?? 0,
       activeAnnouncements: activeAnnouncements,
-      totalEvents: (results[14] as AggregateQuerySnapshot).count ?? 0,
-      pendingEventApprovals: (results[15] as AggregateQuerySnapshot).count ?? 0,
     );
   }
 
@@ -138,27 +127,23 @@ class AdminRepository {
     Query identityQuery = _firestore.collection('identity_verifications');
     Query studentQuery = _firestore.collection('student_verifications');
     Query professionalQuery = _firestore.collection('verification_applications');
-    Query organizerQuery = _firestore.collection('organizer_verification_requests');
 
     if (status != null) {
       final statusStr = _statusToDb(status);
       identityQuery = identityQuery.where('status', isEqualTo: statusStr);
       studentQuery = studentQuery.where('status', isEqualTo: statusStr);
       professionalQuery = professionalQuery.where('status', isEqualTo: statusStr);
-      organizerQuery = organizerQuery.where('status', isEqualTo: statusStr);
     }
 
     final identityStream = identityQuery.limit(limit).snapshots();
     final studentStream = studentQuery.limit(limit).snapshots();
     final professionalStream = professionalQuery.limit(limit).snapshots();
-    final organizerStream = organizerQuery.limit(limit).snapshots();
 
-    return Rx.combineLatest4<QuerySnapshot, QuerySnapshot, QuerySnapshot, QuerySnapshot, List<AdminVerificationRequest>>(
+    return Rx.combineLatest3<QuerySnapshot, QuerySnapshot, QuerySnapshot, List<AdminVerificationRequest>>(
       identityStream,
       studentStream,
       professionalStream,
-      organizerStream,
-      (identitySnap, studentSnap, professionalSnap, organizerSnap) {
+      (identitySnap, studentSnap, professionalSnap) {
         final List<AdminVerificationRequest> requests = [];
 
          // Map Identity
@@ -257,33 +242,6 @@ class AdminRepository {
           ));
         }
 
-        // Map Organizer
-        for (var doc in organizerSnap.docs) {
-          final data = doc.data() as Map<String, dynamic>;
-          final ownerId = data['ownerId']?.toString() ?? '';
-          
-          if (ownerId.isEmpty) {
-            AppLogger.warning('Organizer request ${doc.id} missing ownerId', 'AdminRepository');
-            continue;
-          }
-
-          requests.add(AdminVerificationRequest(
-            id: doc.id,
-            userId: ownerId, 
-            type: AdminVerificationType.organizer,
-            status: _mapStatus(data['status']),
-            submittedAt: (data['submittedAt'] as Timestamp?)?.toDate() ?? (data['resubmittedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-            rejectionReason: data['rejectionReason'],
-            adminNotes: data['adminNotes'],
-            fullName: data['name'], 
-            metadata: {
-              'organizerId': data['organizerId'],
-              'campusId': data['campusId'],
-              ...data,
-            },
-          ));
-        }
-
         // Secondary Filter in-memory for safety and Type filtering
         var filtered = requests;
         if (status != null) {
@@ -372,92 +330,35 @@ class AdminRepository {
 
       batch.update(verifRef, updateData);
 
-       // 2. Handle specific type updates
-       if (request.type == AdminVerificationType.organizer) {
-         final organizerId = request.metadata['organizerId']?.toString();
-         AppLogger.info('🏢 Processing ORGANIZER verification: $organizerId', 'AdminRepository');
-         
-         if (organizerId != null && organizerId.isNotEmpty && organizerId.trim().isNotEmpty) {
-           final organizerRef = _firestore.collection('organizers').doc(organizerId);
-           String organizerStatus = 'draft';
-           
-           switch (newStatus) {
-             case AdminVerificationStatus.approved:
-               organizerStatus = 'verified';
-               break;
-             case AdminVerificationStatus.rejected:
-               organizerStatus = 'rejected';
-               break;
-             case AdminVerificationStatus.underReview:
-               organizerStatus = 'underReview';
-               break;
-             case AdminVerificationStatus.resubmissionRequested:
-               organizerStatus = 'rejected'; 
-               break;
-             case AdminVerificationStatus.pending:
-               organizerStatus = 'submitted';
-               break;
-           }
+       // Update the User document for user-level verifications (Identity, Student, Professional)
+       if (request.userId == request.id) {
+         AppLogger.warning('⚠️ CORRUPTION DETECTED: userId equals document id: ${request.id}', 'AdminRepository');
+       }
 
-           batch.update(organizerRef, {
-             'verificationStatus': organizerStatus,
-             'updatedAt': timestamp,
-             if (newStatus == AdminVerificationStatus.approved) 'trustScore': FieldValue.increment(trustBoost),
-           });
+       if (request.userId.isEmpty || request.userId.trim().isEmpty) {
+         AppLogger.error('❌ Cannot process verification for user: EMPTY userId', null, null, 'AdminRepository');
+         throw Exception('Invalid User ID for verification - userId is empty string. This verification document has corrupted data (missing userId field).');
+       }
+       
+       final userRef = _firestore.collection('users').doc(request.userId);
+       
+       final Map<String, dynamic> userUpdate = {};
 
-           // Also update owner's trust score if approved
-           final ownerId = request.metadata['ownerId']?.toString();
-           AppLogger.info('ownerId: "$ownerId"', 'AdminRepository');
-           
-           if (ownerId != null && ownerId.isNotEmpty && ownerId.trim().isNotEmpty && newStatus == AdminVerificationStatus.approved) {
-             batch.update(_firestore.collection('users').doc(ownerId), {
-               'trustScore': FieldValue.increment(10.0), // Bonus for owning a verified organizer
-             });
-           }
-
-           // Add to audit trail
-           final auditRef = organizerRef.collection('audit_trail').doc();
-           batch.set(auditRef, {
-             'actorId': adminId,
-             'oldStatus': request.status.name,
-             'newStatus': organizerStatus,
-             'reason': reason,
-             'timestamp': timestamp,
-           });
-         } else {
-           AppLogger.warning('Skipping organizer update: organizerId is null or empty', 'AdminRepository');
+       if (request.type == AdminVerificationType.identity) {
+         userUpdate['isIdentityVerified'] = newStatus == AdminVerificationStatus.approved;
+         userUpdate['identityStatus'] = _statusToDb(newStatus);
+       } else if (request.type == AdminVerificationType.student) {
+         userUpdate['isStudentVerified'] = newStatus == AdminVerificationStatus.approved;
+         userUpdate['studentStatus'] = _statusToDb(newStatus);
+       } else if (request.type == AdminVerificationType.professional && newStatus == AdminVerificationStatus.approved) {
+         // Add role to verifiedRoles
+         if (request.role != null) {
+           userUpdate['verifiedRoles'] = FieldValue.arrayUnion([request.role]);
          }
-       } else {
-         // Update the User document for user-level verifications (Identity, Student, Professional)
-         if (request.userId == request.id) {
-           AppLogger.warning('⚠️ CORRUPTION DETECTED: userId equals document id: ${request.id}', 'AdminRepository');
-         }
+       }
 
-         if (request.userId.isEmpty || request.userId.trim().isEmpty) {
-           AppLogger.error('❌ Cannot process verification for user: EMPTY userId', null, null, 'AdminRepository');
-           throw Exception('Invalid User ID for verification - userId is empty string. This verification document has corrupted data (missing userId field).');
-         }
-         
-         final userRef = _firestore.collection('users').doc(request.userId);
-         
-         final Map<String, dynamic> userUpdate = {};
-
-         if (request.type == AdminVerificationType.identity) {
-           userUpdate['isIdentityVerified'] = newStatus == AdminVerificationStatus.approved;
-           userUpdate['identityStatus'] = _statusToDb(newStatus);
-         } else if (request.type == AdminVerificationType.student) {
-           userUpdate['isStudentVerified'] = newStatus == AdminVerificationStatus.approved;
-           userUpdate['studentStatus'] = _statusToDb(newStatus);
-         } else if (request.type == AdminVerificationType.professional && newStatus == AdminVerificationStatus.approved) {
-           // Add role to verifiedRoles
-           if (request.role != null) {
-             userUpdate['verifiedRoles'] = FieldValue.arrayUnion([request.role]);
-           }
-         }
-
-         if (userUpdate.isNotEmpty) {
-           batch.update(userRef, userUpdate);
-         }
+       if (userUpdate.isNotEmpty) {
+         batch.update(userRef, userUpdate);
        }
 
        // 3. Commit changes
@@ -512,7 +413,6 @@ class AdminRepository {
       case AdminVerificationType.identity: return 'identity_verifications';
       case AdminVerificationType.student: return 'student_verifications';
       case AdminVerificationType.professional: return 'verification_applications';
-      case AdminVerificationType.organizer: return 'organizer_verification_requests';
     }
   }
 
@@ -538,8 +438,6 @@ class AdminRepository {
             return ModeratedContent.fromHousing(HousingListing.fromFirestore(doc));
           case ContentType.notes:
             return ModeratedContent.fromNote(NoteListing.fromJson(data));
-          case ContentType.events:
-            return ModeratedContent.fromEvent(Event.fromFirestore(doc));
         }
       }).toList();
     });
@@ -636,7 +534,6 @@ class AdminRepository {
       case ContentType.marketplace: return 'listings';
       case ContentType.housing: return 'housing_listings';
       case ContentType.notes: return 'notes';
-      case ContentType.events: return 'events';
     }
   }
 
@@ -672,7 +569,6 @@ class AdminRepository {
           if (typeStr == 'feed_item') rType = ReportType.feedItem;
           if (typeStr == 'user') rType = ReportType.user;
           if (typeStr == 'note') rType = ReportType.note;
-          if (typeStr == 'event') rType = ReportType.event;
           if (typeStr == 'chat') rType = ReportType.chat;
 
           reports.add(AdminReport(
@@ -816,8 +712,6 @@ class AdminRepository {
       batch.delete(_firestore.collection('feed').doc(targetId));
     } else if (type == ReportType.note) {
       batch.update(_firestore.collection('notes').doc(targetId), {'status': 'removed'});
-    } else if (type == ReportType.event) {
-      batch.update(_firestore.collection('events').doc(targetId), {'status': 'removed'});
     }
     // TODO: Notify content owner if possible
   }
@@ -1352,53 +1246,24 @@ class AdminRepository {
            if (reason != null && reason.isNotEmpty) 'rejectionReason': reason,
          });
 
-         // Update associated target (User or Organizer)
-         if (request.type == AdminVerificationType.organizer) {
-           final organizerId = request.metadata['organizerId']?.toString();
-           if (organizerId != null && organizerId.isNotEmpty && organizerId.trim().isNotEmpty) {
-             String organizerStatus = 'submitted';
-             switch (status) {
-               case AdminVerificationStatus.approved: organizerStatus = 'verified'; break;
-               case AdminVerificationStatus.rejected: organizerStatus = 'rejected'; break;
-               case AdminVerificationStatus.underReview: organizerStatus = 'underReview'; break;
-               case AdminVerificationStatus.resubmissionRequested: organizerStatus = 'rejected'; break;
-               case AdminVerificationStatus.pending: organizerStatus = 'submitted'; break;
-             }
-             
-             batch.update(_firestore.collection('organizers').doc(organizerId), {
-               'verificationStatus': organizerStatus,
-               'updatedAt': timestamp,
-               if (status == AdminVerificationStatus.approved) 'trustScore': FieldValue.increment(boost),
-             });
-             
-             // Also update owner's trust score if approved
-             final ownerId = request.metadata['ownerId']?.toString();
-             if (ownerId != null && ownerId.isNotEmpty && ownerId.trim().isNotEmpty && status == AdminVerificationStatus.approved) {
-               batch.update(_firestore.collection('users').doc(ownerId), {
-                 'trustScore': FieldValue.increment(boost),
-               });
-             }
-           }
-         } else {
-           final userRef = _firestore.collection('users').doc(request.userId);
-           
-           if (request.type == AdminVerificationType.identity) {
-             batch.update(userRef, {
-               'isIdentityVerified': status == AdminVerificationStatus.approved,
-               'identityStatus': _statusToDb(status),
-             });
-           } else if (request.type == AdminVerificationType.student) {
-             batch.update(userRef, {
-               'isStudentVerified': status == AdminVerificationStatus.approved,
-               'studentStatus': _statusToDb(status),
-             });
-           } else if (request.type == AdminVerificationType.professional && status == AdminVerificationStatus.approved) {
-              if (request.role != null) {
-                batch.update(userRef, {
-                  'verifiedRoles': FieldValue.arrayUnion([request.role]),
-                });
-              }
-           }
+         final userRef = _firestore.collection('users').doc(request.userId);
+         
+         if (request.type == AdminVerificationType.identity) {
+           batch.update(userRef, {
+             'isIdentityVerified': status == AdminVerificationStatus.approved,
+             'identityStatus': _statusToDb(status),
+           });
+         } else if (request.type == AdminVerificationType.student) {
+           batch.update(userRef, {
+             'isStudentVerified': status == AdminVerificationStatus.approved,
+             'studentStatus': _statusToDb(status),
+           });
+         } else if (request.type == AdminVerificationType.professional && status == AdminVerificationStatus.approved) {
+            if (request.role != null) {
+              batch.update(userRef, {
+                'verifiedRoles': FieldValue.arrayUnion([request.role]),
+              });
+            }
          }
          
          processed++;
@@ -1742,201 +1607,5 @@ class AdminRepository {
       'resolved': results[2].count ?? 0,
       'total': results[3].count ?? 0,
     };
-  }
-
-  // --- Event Approval Workflow ---
-
-  Stream<List<Event>> watchSubmittedEvents({String? campusId, int limit = 50}) {
-    Query query = _firestore.collection('events')
-        .where('status', isEqualTo: 'submitted')
-        .where('isDeleted', isEqualTo: false)
-        .orderBy('createdAt', descending: true)
-        .limit(limit);
-
-    if (campusId != null && campusId.isNotEmpty) {
-      query = query.where('campusId', isEqualTo: campusId);
-    }
-
-    return query.snapshots().map((snapshot) {
-      return snapshot.docs.map((doc) => Event.fromFirestore(doc)).toList();
-    });
-  }
-
-  Future<Event?> getSubmittedEvent(String eventId) async {
-    final doc = await _firestore.collection('events').doc(eventId).get();
-    if (!doc.exists) return null;
-    return Event.fromFirestore(doc);
-  }
-
-  Future<void> approveEvent({
-    required String eventId,
-    required String adminId,
-    String? reason,
-  }) async {
-    try {
-      if (!await _isUserAdmin(adminId)) {
-        throw Exception('Unauthorized: Administrative privileges required.');
-      }
-
-      final event = await getSubmittedEvent(eventId);
-      if (event == null) throw Exception('Event not found');
-      if (event.status != EventStatus.submitted) {
-        throw Exception('Only submitted events can be approved');
-      }
-
-      // Update event status to approved
-      await _firestore.collection('events').doc(eventId).update({
-        'status': EventStatus.approved.name,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-
-      // Notify organizer members
-      final membersSnapshot = await _firestore
-          .collection('organizers')
-          .doc(event.organizerId)
-          .collection('members')
-          .get();
-
-      for (final memberDoc in membersSnapshot.docs) {
-        final memberData = memberDoc.data() as Map<String, dynamic>;
-        final userId = memberData['userId'] as String?;
-        if (userId != null) {
-          // Queue notification (will be sent by Cloud Function or NotificationService)
-          await _firestore.collection('notifications_queue').add({
-            'recipientId': userId,
-            'title': 'Event Approved! ✅',
-            'body': 'Your event "${event.title}" has been approved and is now live on campus.',
-            'type': 'events',
-            'targetId': eventId,
-            'targetType': 'event',
-            'createdAt': FieldValue.serverTimestamp(),
-            'status': 'pending',
-          });
-        }
-      }
-
-      // Log audit trail
-      await logAction(AdminAuditLog(
-        id: '',
-        adminId: adminId,
-        adminName: 'Admin',
-        actionType: AdminActionType.eventApproval,
-        targetId: eventId,
-        targetType: 'event',
-        timestamp: DateTime.now(),
-        reason: reason ?? 'Event approved and published to campus',
-      ));
-
-      AppLogger.info('Event Approved: $eventId by Admin: $adminId', 'AdminRepository');
-    } catch (e) {
-      throw Exception(AppErrorHandler.mapError(e));
-    }
-  }
-
-  Future<void> rejectEvent({
-    required String eventId,
-    required String adminId,
-    required String reason,
-  }) async {
-    try {
-      if (!await _isUserAdmin(adminId)) {
-        throw Exception('Unauthorized: Administrative privileges required.');
-      }
-
-      if (reason.trim().isEmpty) {
-        throw Exception('Rejection reason is required');
-      }
-
-      final event = await getSubmittedEvent(eventId);
-      if (event == null) throw Exception('Event not found');
-      if (event.status != EventStatus.submitted) {
-        throw Exception('Only submitted events can be rejected');
-      }
-
-      // Update event status to draft with rejection metadata
-      await _firestore.collection('events').doc(eventId).update({
-        'status': EventStatus.draft.name,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'rejectionReason': reason,
-        'rejectedAt': FieldValue.serverTimestamp(),
-        'rejectedBy': adminId,
-      });
-
-      // Notify organizer members
-      final membersSnapshot = await _firestore
-          .collection('organizers')
-          .doc(event.organizerId)
-          .collection('members')
-          .get();
-
-      for (final memberDoc in membersSnapshot.docs) {
-        final memberData = memberDoc.data() as Map<String, dynamic>;
-        final userId = memberData['userId'] as String?;
-        if (userId != null) {
-          await _firestore.collection('notifications_queue').add({
-            'recipientId': userId,
-            'title': 'Event Needs Review ⚠️',
-            'body': 'Your event "${event.title}" was not approved. Reason: $reason',
-            'type': 'events',
-            'targetId': eventId,
-            'targetType': 'event',
-            'createdAt': FieldValue.serverTimestamp(),
-            'status': 'pending',
-          });
-        }
-      }
-
-      // Log audit trail
-      await logAction(AdminAuditLog(
-        id: '',
-        adminId: adminId,
-        adminName: 'Admin',
-        actionType: AdminActionType.eventRejection,
-        targetId: eventId,
-        targetType: 'event',
-        timestamp: DateTime.now(),
-        reason: reason,
-      ));
-
-      AppLogger.info('Event Rejected: $eventId by Admin: $adminId. Reason: $reason', 'AdminRepository');
-    } catch (e) {
-      throw Exception(AppErrorHandler.mapError(e));
-    }
-  }
-
-  Future<void> bulkApproveEvents({
-    required List<String> eventIds,
-    required String adminId,
-    String? reason,
-  }) async {
-    try {
-      if (!await _isUserAdmin(adminId)) {
-        throw Exception('Unauthorized: Administrative privileges required.');
-      }
-
-      for (final eventId in eventIds) {
-        await approveEvent(eventId: eventId, adminId: adminId, reason: reason);
-      }
-    } catch (e) {
-      throw Exception(AppErrorHandler.mapError(e));
-    }
-  }
-
-  Future<void> bulkRejectEvents({
-    required List<String> eventIds,
-    required String adminId,
-    required String reason,
-  }) async {
-    try {
-      if (!await _isUserAdmin(adminId)) {
-        throw Exception('Unauthorized: Administrative privileges required.');
-      }
-
-      for (final eventId in eventIds) {
-        await rejectEvent(eventId: eventId, adminId: adminId, reason: reason);
-      }
-    } catch (e) {
-      throw Exception(AppErrorHandler.mapError(e));
-    }
   }
 }

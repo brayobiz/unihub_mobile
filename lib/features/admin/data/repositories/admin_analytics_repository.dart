@@ -32,9 +32,6 @@ class AdminAnalyticsRepository {
     final startOfToday = DateTime(now.year, now.month, now.day);
     final thirtyDaysAgo = now.subtract(const Duration(days: 30));
 
-    // FETCH RAW COLLECTIONS (Index-Free)
-    // For a production app with huge data, this would be slow.
-    // But for MVP, this is the only way to avoid the "Index Required" screen entirely.
     final results = await Future.wait([
       _firestore.collection('users').get(),           // 0
       _firestore.collection('listings').get(),        // 1
@@ -45,10 +42,8 @@ class AdminAnalyticsRepository {
       _firestore.collection('identity_verifications').get(), // 6
       _firestore.collection('student_verifications').get(),  // 7
       _firestore.collection('verification_applications').get(), // 8
-      _firestore.collection('organizer_verification_requests').get(), // 9
-      _firestore.collection('conversations').where('isSupport', isEqualTo: true).get(), // 10
-      _firestore.collection('announcements').get(),   // 11
-      _firestore.collection('events').get(),          // 12
+      _firestore.collection('conversations').where('isSupport', isEqualTo: true).get(), // 9
+      _firestore.collection('announcements').get(),   // 10
     ]);
 
     final usersSnap = results[0] as QuerySnapshot;
@@ -60,10 +55,8 @@ class AdminAnalyticsRepository {
     final idVerifSnap = results[6] as QuerySnapshot;
     final stuVerifSnap = results[7] as QuerySnapshot;
     final proVerifSnap = results[8] as QuerySnapshot;
-    final orgVerifSnap = results[9] as QuerySnapshot;
-    final supportSnap = results[10] as QuerySnapshot;
-    final announcementsSnap = results[11] as QuerySnapshot;
-    final eventsSnap = results[12] as QuerySnapshot;
+    final supportSnap = results[9] as QuerySnapshot;
+    final announcementsSnap = results[10] as QuerySnapshot;
 
     // Platform Overview Calculations
     final activeUsers = _countInRange(usersSnap, 'lastSeen', thirtyDaysAgo);
@@ -71,8 +64,7 @@ class AdminAnalyticsRepository {
     final pendingReports = _countByStatus(reportsSnap, 'status', 'pending') + _countByStatus(hReportsSnap, 'status', 'pending');
     final pendingVerif = _countByStatus(idVerifSnap, 'status', 'pending') + 
                         _countByStatus(stuVerifSnap, 'status', 'pending') + 
-                        _countByStatus(proVerifSnap, 'status', 'pending') + 
-                        _countByStatus(orgVerifSnap, 'status', 'pending');
+                        _countByStatus(proVerifSnap, 'status', 'pending');
     
     final openSupport = supportSnap.docs.where((d) {
       final s = (d.data() as Map<String, dynamic>)['supportStatus'];
@@ -98,8 +90,6 @@ class AdminAnalyticsRepository {
       pendingVerifications: pendingVerif,
       openSupportConversations: openSupport,
       activeAnnouncements: activeAnn,
-      totalEvents: eventsSnap.size,
-      pendingEventApprovals: _countByStatus(eventsSnap, 'status', 'submitted'),
       newUsersToday: _countInRange(usersSnap, 'createdAt', startOfToday),
       currentlyActive: usersSnap.docs.where((d) => (d.data() as Map<String, dynamic>)['isOnline'] == true).length,
       updatedAt: now,
@@ -118,7 +108,6 @@ class AdminAnalyticsRepository {
       _firestore.collection('identity_verifications').get(),
       _firestore.collection('student_verifications').get(),
       _firestore.collection('verification_applications').get(),
-      _firestore.collection('organizer_verification_requests').get(),
     ]);
 
     final usersSnap = results[0] as QuerySnapshot;
@@ -126,7 +115,6 @@ class AdminAnalyticsRepository {
       ...(results[1] as QuerySnapshot).docs,
       ...(results[2] as QuerySnapshot).docs,
       ...(results[3] as QuerySnapshot).docs,
-      ...(results[4] as QuerySnapshot).docs,
     ];
 
     final trendDays = List.generate(7, (i) => DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i)));
@@ -181,23 +169,21 @@ class AdminAnalyticsRepository {
       _firestore.collection('listings').get(),        // 0
       _firestore.collection('housing_listings').get(),// 1
       _firestore.collection('notes').get(),           // 2
-      _firestore.collection('events').get(),          // 3
-      _firestore.collection('reports').get(),         // 4
-      _firestore.collection('housing_reports').get(), // 5
-      _firestore.collection('conversations').where('isSupport', isEqualTo: true).get(), // 6
-      _firestore.collection('announcements').get(),   // 7
-      _firestore.collection('identity_verifications').get(), // 8
+      _firestore.collection('reports').get(),         // 3
+      _firestore.collection('housing_reports').get(), // 4
+      _firestore.collection('conversations').where('isSupport', isEqualTo: true).get(), // 5
+      _firestore.collection('announcements').get(),   // 6
+      _firestore.collection('identity_verifications').get(), // 7
     ]);
 
     final mSnap = results[0] as QuerySnapshot;
     final hSnap = results[1] as QuerySnapshot;
     final nSnap = results[2] as QuerySnapshot;
-    final eSnap = results[3] as QuerySnapshot;
-    final rSnap = results[4] as QuerySnapshot;
-    final hrSnap = results[5] as QuerySnapshot;
-    final sSnap = results[6] as QuerySnapshot;
-    final aSnap = results[7] as QuerySnapshot;
-    final vSnap = results[8] as QuerySnapshot;
+    final rSnap = results[3] as QuerySnapshot;
+    final hrSnap = results[4] as QuerySnapshot;
+    final sSnap = results[5] as QuerySnapshot;
+    final aSnap = results[6] as QuerySnapshot;
+    final vSnap = results[7] as QuerySnapshot;
 
     // Aggregations helper
     double getSum(QuerySnapshot snap, String field) {
@@ -235,13 +221,6 @@ class AdminAnalyticsRepository {
         notesByCategory: {},
         totalViews: getSum(nSnap, 'views').toInt(),
         totalDownloads: getSum(nSnap, 'downloadsCount').toInt(),
-      ),
-      events: EventStats(
-        totalEvents: eSnap.size,
-        upcomingEvents: 0,
-        liveEvents: _countByStatus(eSnap, 'status', 'approved'),
-        pendingApprovals: _countByStatus(eSnap, 'status', 'submitted'),
-        totalAttendees: 0,
       ),
       support: SupportStats(
         totalConversations: sSnap.size,

@@ -17,7 +17,6 @@ import 'package:unihub_mobile/features/shared/data/services/platform_event_servi
 import '../domain/services/admin_service.dart';
 import '../../trust/domain/services/trust_engine.dart';
 import '../../announcements/shared/providers.dart';
-import '../../events/domain/models/event.dart';
 import '../data/repositories/admin_analytics_repository.dart';
 import '../domain/models/platform_analytics.dart';
 import '../domain/models/user_analytics.dart';
@@ -135,10 +134,6 @@ final supportStatsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((r
   return repository.getSupportStats();
 });
 
-// Event Approval Providers
-final pendingEventsProvider = StreamProvider.autoDispose.family<List<Event>, String?>((ref, campusId) {
-  final repository = ref.watch(adminRepositoryProvider);
-  return repository.watchSubmittedEvents(campusId: campusId);
-});
+
 
 

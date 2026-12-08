@@ -212,14 +212,6 @@ class _OverviewTab extends ConsumerWidget {
               subtitle: 'Uploaded resources',
               onTap: () => context.push('/admin/notes'),
             ),
-            _AnalyticsCard(
-              title: 'Events',
-              value: NumberFormat.compact().format(analytics.totalEvents),
-              icon: Icons.event_outlined,
-              color: Colors.deepPurple,
-              subtitle: 'Upcoming & past',
-              onTap: () => context.push('/admin/events'),
-            ),
           ],
         ),
       ],
@@ -653,8 +645,6 @@ class _FeatureAnalyticsTab extends ConsumerWidget {
               const SizedBox(height: 40),
               _buildNotesSection(context, analytics.notes),
               const SizedBox(height: 40),
-              _buildEventsSection(context, analytics.events),
-              const SizedBox(height: 40),
               _buildSupportModerationSection(context, analytics),
               const SizedBox(height: 40),
               _buildAnnouncementSection(context, analytics.announcements),
@@ -811,51 +801,7 @@ class _FeatureAnalyticsTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildEventsSection(BuildContext context, EventStats stats) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(context, 'Campus Events', Icons.event, Colors.deepPurple),
-        const SizedBox(height: 16),
-        _AnalyticsGrid(
-          children: [
-            _AnalyticsCard(
-              title: 'Upcoming Events',
-              value: stats.upcomingEvents.toString(),
-              subtitle: 'Scheduled soon',
-              icon: Icons.calendar_month_outlined,
-              color: Colors.deepPurple,
-              onTap: () => context.push('/admin/events'),
-            ),
-            _AnalyticsCard(
-              title: 'Live Now',
-              value: stats.liveEvents.toString(),
-              subtitle: 'Active gatherings',
-              icon: Icons.bolt,
-              color: Colors.amber,
-              onTap: () => context.push('/admin/events'),
-            ),
-            _AnalyticsCard(
-              title: 'Pending Approval',
-              value: stats.pendingApprovals.toString(),
-              subtitle: 'Moderation queue',
-              icon: Icons.hourglass_empty_outlined,
-              color: Colors.orange,
-              onTap: () => context.push('/admin/events'),
-            ),
-            _AnalyticsCard(
-              title: 'Total Events',
-              value: stats.totalEvents.toString(),
-              subtitle: 'Platform historical',
-              icon: Icons.history_outlined,
-              color: Colors.blue,
-              onTap: () => context.push('/admin/events'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+
 
   Widget _buildSupportModerationSection(BuildContext context, FeatureAnalytics analytics) {
     return Column(

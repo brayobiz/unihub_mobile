@@ -340,10 +340,6 @@ class _VerificationListItem extends StatelessWidget {
         icon = Icons.workspace_premium;
         color = AppColors.warning;
         break;
-      case AdminVerificationType.organizer:
-        icon = Icons.groups_rounded;
-        color = AppColors.primary;
-        break;
     }
 
     return Container(
@@ -362,7 +358,6 @@ class _VerificationListItem extends StatelessWidget {
       case AdminVerificationType.identity: return 'Identity Verification';
       case AdminVerificationType.student: return 'Student Verification';
       case AdminVerificationType.professional: return '${request.role ?? "Professional"} App';
-      case AdminVerificationType.organizer: return 'Organizer Profile';
     }
   }
 

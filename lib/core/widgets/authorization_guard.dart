@@ -189,14 +189,9 @@ class AuthorizationGuard {
       case UlifyFeature.housingPost: label = 'posting housing'; break;
       case UlifyFeature.housingContact: label = 'requesting viewings'; break;
       case UlifyFeature.communityPost: label = 'posting in community'; break;
-      case UlifyFeature.confessionsPost: label = 'posting confessions'; break;
       case UlifyFeature.notesUpload: label = 'uploading notes'; break;
       case UlifyFeature.notesDownload: label = 'downloading materials'; break;
-      case UlifyFeature.eventsRSVP: label = 'RSVPing to events'; break;
-      case UlifyFeature.eventsOrganize: label = 'organizing events'; break;
       case UlifyFeature.chatStart: label = 'starting new chats'; break;
-      case UlifyFeature.gigsPost: label = 'posting gigs'; break;
-      case UlifyFeature.gigsApply: label = 'applying for gigs'; break;
       case UlifyFeature.adminDashboard: label = 'accessing admin tools'; break;
       default: label = 'this action';
     }

@@ -1,4 +1,4 @@
-enum AdminVerificationType { identity, student, professional, organizer }
+enum AdminVerificationType { identity, student, professional }
 
 enum AdminVerificationStatus { pending, underReview, approved, rejected, resubmissionRequested }
 

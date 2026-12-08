@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class PlatformAnalytics {
   final int totalUsers;
   final int activeUsers; // Users logged in in the last 30 days
@@ -11,8 +9,6 @@ class PlatformAnalytics {
   final int pendingVerifications;
   final int openSupportConversations;
   final int activeAnnouncements;
-  final int totalEvents;
-  final int pendingEventApprovals;
   final int newUsersToday;
   final int currentlyActive;
   final DateTime updatedAt;
@@ -28,8 +24,6 @@ class PlatformAnalytics {
     required this.pendingVerifications,
     required this.openSupportConversations,
     required this.activeAnnouncements,
-    required this.totalEvents,
-    required this.pendingEventApprovals,
     required this.newUsersToday,
     required this.currentlyActive,
     required this.updatedAt,
@@ -46,8 +40,6 @@ class PlatformAnalytics {
     pendingVerifications: 0,
     openSupportConversations: 0,
     activeAnnouncements: 0,
-    totalEvents: 0,
-    pendingEventApprovals: 0,
     newUsersToday: 0,
     currentlyActive: 0,
     updatedAt: DateTime.now(),
@@ -64,8 +56,6 @@ class PlatformAnalytics {
     int? pendingVerifications,
     int? openSupportConversations,
     int? activeAnnouncements,
-    int? totalEvents,
-    int? pendingEventApprovals,
     int? newUsersToday,
     int? currentlyActive,
     DateTime? updatedAt,
@@ -81,8 +71,6 @@ class PlatformAnalytics {
       pendingVerifications: pendingVerifications ?? this.pendingVerifications,
       openSupportConversations: openSupportConversations ?? this.openSupportConversations,
       activeAnnouncements: activeAnnouncements ?? this.activeAnnouncements,
-      totalEvents: totalEvents ?? this.totalEvents,
-      pendingEventApprovals: pendingEventApprovals ?? this.pendingEventApprovals,
       newUsersToday: newUsersToday ?? this.newUsersToday,
       currentlyActive: currentlyActive ?? this.currentlyActive,
       updatedAt: updatedAt ?? this.updatedAt,

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/landmark.dart';
@@ -8,9 +7,6 @@ import '../repositories/landmark_repository.dart';
 import '../repositories/campus_repository.dart';
 import '../../../features/auth/shared/providers.dart';
 import '../../../features/auth/domain/models/app_user.dart';
-import '../../../features/events/domain/models/event.dart';
-import '../../../features/events/domain/repositories/event_repository.dart';
-import '../../../features/events/shared/providers.dart';
 import '../utils/landmark_ui_utils.dart';
 
 class CampusMapsState {
@@ -18,7 +14,6 @@ class CampusMapsState {
   final List<Campus> campuses;
   final List<Landmark> allLandmarks;
   final List<Landmark> filteredLandmarks;
-  final List<Event> events;
   final Set<String> favoriteLandmarkIds;
   final List<String> recentLandmarkIds;
   final String searchQuery;
@@ -26,16 +21,13 @@ class CampusMapsState {
   final bool isLoading;
   final String? error;
   final Landmark? selectedLandmark;
-  final Event? selectedEvent;
   final bool favoritesOnly;
-  final bool showEvents;
 
   CampusMapsState({
     this.selectedCampus,
     this.campuses = const <Campus>[],
     this.allLandmarks = const <Landmark>[],
     this.filteredLandmarks = const <Landmark>[],
-    this.events = const <Event>[],
     this.favoriteLandmarkIds = const <String>{},
     this.recentLandmarkIds = const <String>[],
     this.searchQuery = '',
@@ -43,9 +35,7 @@ class CampusMapsState {
     this.isLoading = false,
     this.error,
     this.selectedLandmark,
-    this.selectedEvent,
     this.favoritesOnly = false,
-    this.showEvents = true,
   });
 
   CampusMapsState copyWith({
@@ -53,7 +43,6 @@ class CampusMapsState {
     List<Campus>? campuses,
     List<Landmark>? allLandmarks,
     List<Landmark>? filteredLandmarks,
-    List<Event>? events,
     Set<String>? favoriteLandmarkIds,
     List<String>? recentLandmarkIds,
     String? searchQuery,
@@ -61,18 +50,14 @@ class CampusMapsState {
     bool? isLoading,
     String? error,
     Landmark? selectedLandmark,
-    Event? selectedEvent,
     bool? favoritesOnly,
-    bool? showEvents,
     bool clearSelectedLandmark = false,
-    bool clearSelectedEvent = false,
   }) {
     return CampusMapsState(
       selectedCampus: selectedCampus ?? this.selectedCampus,
       campuses: campuses ?? this.campuses,
       allLandmarks: allLandmarks ?? this.allLandmarks,
       filteredLandmarks: filteredLandmarks ?? this.filteredLandmarks,
-      events: events ?? this.events,
       favoriteLandmarkIds: favoriteLandmarkIds ?? this.favoriteLandmarkIds,
       recentLandmarkIds: recentLandmarkIds ?? this.recentLandmarkIds,
       searchQuery: searchQuery ?? this.searchQuery,
@@ -80,9 +65,7 @@ class CampusMapsState {
       isLoading: isLoading ?? this.isLoading,
       error: error ?? (isLoading == true ? null : this.error),
       selectedLandmark: clearSelectedLandmark ? null : (selectedLandmark ?? this.selectedLandmark),
-      selectedEvent: clearSelectedEvent ? null : (selectedEvent ?? this.selectedEvent),
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
-      showEvents: showEvents ?? this.showEvents,
     );
   }
 }
@@ -90,7 +73,6 @@ class CampusMapsState {
 class CampusMapsController extends StateNotifier<CampusMapsState> {
   final LandmarkRepository _landmarkRepository;
   final CampusRepository _campusRepository;
-  final EventRepository _eventRepository;
   final SharedPreferences _prefs;
   final AppUser? _initialUser;
   static const String _favsKey = 'campus_map_favorites';
@@ -99,7 +81,6 @@ class CampusMapsController extends StateNotifier<CampusMapsState> {
   CampusMapsController(
     this._landmarkRepository,
     this._campusRepository,
-    this._eventRepository,
     this._prefs,
     this._initialUser,
   ) : super(CampusMapsState()) {
@@ -162,19 +143,14 @@ class CampusMapsController extends StateNotifier<CampusMapsState> {
       activeCategories: {},
       favoritesOnly: false,
       clearSelectedLandmark: true,
-      clearSelectedEvent: true,
     );
     
     try {
-      final results = await Future.wait([
-        _landmarkRepository.getLandmarks(campus.id),
-        _eventRepository.watchEventsByCampus(campus.id, statuses: [EventStatus.approved, EventStatus.scheduled, EventStatus.live]).first,
-      ]);
+      final landmarks = await _landmarkRepository.getLandmarks(campus.id);
 
       state = state.copyWith(
-        allLandmarks: results[0] as List<Landmark>,
-        filteredLandmarks: results[0] as List<Landmark>,
-        events: results[1] as List<Event>,
+        allLandmarks: landmarks,
+        filteredLandmarks: landmarks,
         isLoading: false,
       );
     } catch (e) {
@@ -183,10 +159,6 @@ class CampusMapsController extends StateNotifier<CampusMapsState> {
         error: 'Failed to load campus data: ${e.toString()}',
       );
     }
-  }
-
-  void toggleEvents(bool show) {
-    state = state.copyWith(showEvents: show);
   }
 
   void setSearchQuery(String query) {
@@ -234,18 +206,10 @@ class CampusMapsController extends StateNotifier<CampusMapsState> {
   Future<void> selectLandmark(Landmark? landmark) async {
     state = state.copyWith(
       selectedLandmark: landmark,
-      clearSelectedEvent: true,
     );
     if (landmark != null) {
       _addToRecent(landmark.id);
     }
-  }
-
-  void selectEvent(Event? event) {
-    state = state.copyWith(
-      selectedEvent: event,
-      clearSelectedLandmark: true,
-    );
   }
 
   void _addToRecent(String id) async {
@@ -286,10 +250,9 @@ final campusMapsControllerProvider =
     StateNotifierProvider<CampusMapsController, CampusMapsState>((ref) {
   final landmarkRepo = ref.watch(landmarkRepositoryProvider);
   final campusRepo = ref.watch(campusRepositoryProvider);
-  final eventRepo = ref.watch(eventRepositoryProvider);
   final prefs = ref.watch(sharedPreferencesProvider);
   final userAsync = ref.watch(appUserProvider);
-  return CampusMapsController(landmarkRepo, campusRepo, eventRepo, prefs, userAsync.valueOrNull);
+  return CampusMapsController(landmarkRepo, campusRepo, prefs, userAsync.valueOrNull);
 });
 
 final campusMapMarkersProvider = Provider<List<MapMarker>>((ref) {
@@ -307,19 +270,6 @@ final campusMapMarkersProvider = Provider<List<MapMarker>>((ref) {
     markerType: _mapToMarkerType(l.category),
     payload: l,
   )));
-
-  // 2. Events (if layer active)
-  if (state.showEvents) {
-    markers.addAll(state.events.map((e) => MapMarker(
-      id: e.id,
-      title: e.title,
-      subtitle: 'Event',
-      latitude: e.venue.latitude,
-      longitude: e.venue.longitude,
-      markerType: MarkerType.event,
-      payload: e,
-    )));
-  }
 
   return markers;
 });

@@ -2,7 +2,6 @@ class FeatureAnalytics {
   final MarketplaceStats marketplace;
   final HousingStats housing;
   final NotesStats notes;
-  final EventStats events;
   final SupportStats support;
   final ModerationStats moderation;
   final AnnouncementStats announcements;
@@ -12,7 +11,6 @@ class FeatureAnalytics {
     required this.marketplace,
     required this.housing,
     required this.notes,
-    required this.events,
     required this.support,
     required this.moderation,
     required this.announcements,
@@ -23,7 +21,6 @@ class FeatureAnalytics {
     marketplace: MarketplaceStats.empty(),
     housing: HousingStats.empty(),
     notes: NotesStats.empty(),
-    events: EventStats.empty(),
     support: SupportStats.empty(),
     moderation: ModerationStats.empty(),
     announcements: AnnouncementStats.empty(),
@@ -118,30 +115,6 @@ class NotesStats {
     notesByCategory: {},
     totalViews: 0,
     totalDownloads: 0,
-  );
-}
-
-class EventStats {
-  final int totalEvents;
-  final int upcomingEvents;
-  final int liveEvents;
-  final int pendingApprovals;
-  final int totalAttendees;
-
-  EventStats({
-    required this.totalEvents,
-    required this.upcomingEvents,
-    required this.liveEvents,
-    required this.pendingApprovals,
-    required this.totalAttendees,
-  });
-
-  factory EventStats.empty() => EventStats(
-    totalEvents: 0,
-    upcomingEvents: 0,
-    liveEvents: 0,
-    pendingApprovals: 0,
-    totalAttendees: 0,
   );
 }
 

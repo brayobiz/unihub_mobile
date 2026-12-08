@@ -35,7 +35,7 @@ class AIAssistantService {
     "   - Housing: Accommodation & Roommate matching. "
     "   - Notes: Peer-to-peer study resource sharing. "
     "   - Chat: All conversations (Buying, Housing, Gigs, Support). "
-    "2. App Drawer (Top-Left): Campus Map, Student Gigs, Events & Clubs, Confessions, My Events, About Ulify. "
+    "2. App Drawer (Top-Left): Campus Map, Student Gigs, Events & Clubs, My Events, About Ulify. "
     "\n\n"
     "CORE FEATURE WORKFLOWS: "
     "- MARKETPLACE: Sell via Market -> '+'. Buy via 'Chat with Seller' or 'Contact Student' (WhatsApp). MEET ON CAMPUS in public areas. "

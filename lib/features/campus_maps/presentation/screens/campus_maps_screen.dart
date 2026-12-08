@@ -4,26 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:unihub_mobile/features/chat/domain/models/chat_context.dart';
 import '../../../../core/widgets/optimized_image.dart';
 import '../../../../core/location/controllers/campus_maps_controller.dart';
 import '../../../../core/location/models/landmark.dart';
-import '../../../../core/location/models/map_marker.dart';
 import '../../../../core/location/widgets/campus_map.dart';
 import '../../../../core/location/widgets/map_bottom_sheet.dart';
 import '../../../../core/location/utils/landmark_ui_utils.dart';
-import '../../../../core/location/repositories/campus_repository.dart';
-import '../../../../core/location/models/campus.dart';
 import '../../../../core/location/services/location_service.dart';
 import '../../../../core/utils/permission_utils.dart';
-import '../../../events/domain/models/event.dart';
 
 class CampusMapsScreen extends ConsumerStatefulWidget {
-  final String? initialEventId;
-  const CampusMapsScreen({super.key, this.initialEventId});
+  const CampusMapsScreen({super.key});
 
   @override
   ConsumerState<CampusMapsScreen> createState() => _CampusMapsScreenState();
@@ -33,35 +27,6 @@ class _CampusMapsScreenState extends ConsumerState<CampusMapsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final MapController _mapController = MapController();
   bool _showLegend = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialEventId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _selectInitialEvent();
-      });
-    }
-  }
-
-  Future<void> _selectInitialEvent() async {
-    // Wait for data to be loaded
-    int retries = 0;
-    while (mounted && ref.read(campusMapsControllerProvider).isLoading && retries < 20) {
-      await Future.delayed(const Duration(milliseconds: 500));
-      retries++;
-    }
-
-    if (!mounted) return;
-
-    final state = ref.read(campusMapsControllerProvider);
-    final event = state.events.where((e) => e.id == widget.initialEventId).firstOrNull;
-    if (event != null) {
-      ref.read(campusMapsControllerProvider.notifier).selectEvent(event);
-      _moveToEvent(event);
-      _showEventDetails(context, event);
-    }
-  }
 
   @override
   void dispose() {
@@ -107,10 +72,6 @@ class _CampusMapsScreenState extends ConsumerState<CampusMapsScreen> {
     _mapController.move(LatLng(landmark.latitude, landmark.longitude), 17.0);
   }
 
-  void _moveToEvent(Event event) {
-    _mapController.move(LatLng(event.venue.latitude, event.venue.longitude), 17.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(campusMapsControllerProvider);
@@ -129,17 +90,10 @@ class _CampusMapsScreenState extends ConsumerState<CampusMapsScreen> {
               initialZoom: state.selectedCampus!.defaultZoom,
               markers: markers,
               onMarkerTap: (marker) {
-                if (marker.markerType == MarkerType.event) {
-                  final event = marker.payload as Event;
-                  ref.read(campusMapsControllerProvider.notifier).selectEvent(event);
-                  _moveToEvent(event);
-                  _showEventDetails(context, event);
-                } else {
-                  final landmark = marker.payload as Landmark;
-                  ref.read(campusMapsControllerProvider.notifier).selectLandmark(landmark);
-                  _moveToLandmark(landmark);
-                  _showLandmarkDetails(context, landmark);
-                }
+                final landmark = marker.payload as Landmark;
+                ref.read(campusMapsControllerProvider.notifier).selectLandmark(landmark);
+                _moveToLandmark(landmark);
+                _showLandmarkDetails(context, landmark);
               },
             )
           else if (!state.isLoading && state.error == null)
@@ -399,16 +353,6 @@ class _CampusMapsScreenState extends ConsumerState<CampusMapsScreen> {
         children: [
           const Text('Map Legend', style: TextStyle(fontWeight: FontWeight.bold)),
           const Divider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                const Icon(Icons.event_rounded, size: 16, color: Colors.purple),
-                const SizedBox(width: 8),
-                const Text('Events', style: TextStyle(fontSize: 12)),
-              ],
-            ),
-          ),
           ...LandmarkCategory.values.map((cat) => Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
@@ -495,65 +439,6 @@ class _CampusMapsScreenState extends ConsumerState<CampusMapsScreen> {
                       const SizedBox(width: 12),
                       _actionButton(Icons.directions_outlined, 'Maps', () async {
                         final url = 'https://www.google.com/maps/search/?api=1&query=${landmark.latitude},${landmark.longitude}';
-                        if (await canLaunchUrl(Uri.parse(url))) await launchUrl(Uri.parse(url));
-                      }, primary: true),
-                    ],
-                  ),
-                  const SizedBox(height: 40),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showEventDetails(BuildContext context, Event event) {
-    final theme = Theme.of(context);
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => MapBottomSheet(
-        child: Column(
-          children: [
-            if (event.imageUrls.isNotEmpty)
-              OptimizedImage(imageUrl: event.imageUrls.first, height: 200, width: double.infinity),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(event.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                    child: Text(
-                      event.status == EventStatus.live ? 'LIVE NOW' : 'UPCOMING',
-                      style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _infoRow(Icons.calendar_today_outlined, DateFormat('EEEE, MMM dd, HH:mm').format(event.startAt)),
-                  _infoRow(Icons.location_on_outlined, event.venue.address ?? 'TBA'),
-                  if (event.venueRoom.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 32, bottom: 16),
-                      child: Text(event.venueRoom, style: const TextStyle(color: Colors.grey)),
-                    ),
-                  
-                  const SizedBox(height: 32),
-                  Row(
-                    children: [
-                      _actionButton(Icons.info_outline, 'Details', () {
-                        Navigator.pop(context);
-                        context.push('/events/${event.id}');
-                      }),
-                      const SizedBox(width: 12),
-                      _actionButton(Icons.directions_outlined, 'Maps', () async {
-                        final url = 'https://www.google.com/maps/search/?api=1&query=${event.venue.latitude},${event.venue.longitude}';
                         if (await canLaunchUrl(Uri.parse(url))) await launchUrl(Uri.parse(url));
                       }, primary: true),
                     ],

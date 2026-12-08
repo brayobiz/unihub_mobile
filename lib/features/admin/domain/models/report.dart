@@ -1,4 +1,4 @@
-enum ReportType { marketplace, housing, feedItem, user, chat, note, event }
+enum ReportType { marketplace, housing, feedItem, user, chat, note }
 
 enum ReportStatus { pending, underReview, resolved, dismissed }
 

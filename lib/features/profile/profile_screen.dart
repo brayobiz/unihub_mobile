@@ -8,8 +8,7 @@ import 'package:unihub_mobile/widgets/app_drawer.dart';
 import 'package:unihub_mobile/features/auth/shared/providers.dart';
 import 'package:unihub_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:unihub_mobile/features/auth/domain/models/app_user.dart';
-import 'package:unihub_mobile/features/events/shared/providers.dart';
-import 'package:unihub_mobile/features/events/domain/models/organizer.dart';
+
 import '../../core/widgets/error_view.dart';
 
 import '../../../../core/constants/campus_constants.dart';
@@ -173,9 +172,6 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
               ],
               
               const SizedBox(height: 32),
-              _buildCampusActivitiesSection(context, ref),
-              
-              const SizedBox(height: 32),
               // ACCOUNT HUB SECTIONS
               _buildAccountHubSection(context),
 
@@ -193,117 +189,6 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
       ],
     );
   }
-
-  Widget _buildCampusActivitiesSection(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final managedAsync = ref.watch(userManagedOrganizersProvider);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Campus Activities',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w900, 
-            color: theme.colorScheme.onSurface, 
-            letterSpacing: -0.5
-          ),
-        ),
-        const SizedBox(height: 16),
-        managedAsync.when(
-          data: (orgs) {
-            final approvedOrgs = orgs.where((o) => 
-              o.verificationStatus == OrganizerVerificationStatus.verified || 
-              o.verificationStatus == OrganizerVerificationStatus.official
-            ).toList();
-
-            final activeApp = orgs.firstWhere(
-              (o) => o.verificationStatus == OrganizerVerificationStatus.submitted || 
-                     o.verificationStatus == OrganizerVerificationStatus.underReview ||
-                     o.verificationStatus == OrganizerVerificationStatus.rejected ||
-                     o.verificationStatus == OrganizerVerificationStatus.draft,
-              orElse: () => orgs.isNotEmpty ? orgs.first : Organizer(id: '', ownerId: '', name: '', bio: '', campusId: '', createdAt: DateTime.now()),
-            );
-
-            final hasActiveApp = activeApp.id.isNotEmpty && !approvedOrgs.any((o) => o.id == activeApp.id);
-
-            if (approvedOrgs.isNotEmpty) {
-              return _buildActionButton(
-                Icons.dashboard_outlined, 
-                'Organizer Dashboard', 
-                () {
-                  if (approvedOrgs.length == 1) {
-                    context.push('/organizers/${approvedOrgs.first.id}/dashboard');
-                  } else {
-                    _showOrganizerPicker(context, approvedOrgs);
-                  }
-                },
-                subtitle: 'Manage your clubs and events',
-              );
-            }
-
-            if (hasActiveApp) {
-              final isRejected = activeApp.verificationStatus == OrganizerVerificationStatus.rejected;
-              return _buildActionButton(
-                isRejected ? Icons.edit_note_rounded : Icons.hourglass_empty_rounded, 
-                isRejected ? 'Application Needs Attention' : 'Application Processing', 
-                () {
-                  if (isRejected) {
-                    context.pushNamed('become-organizer', extra: activeApp);
-                  } else {
-                    context.push('/organizers/${activeApp.id}/dashboard');
-                  }
-                },
-                subtitle: isRejected ? 'Tap to review and resubmit' : 'View your application status',
-              );
-            }
-
-            return _buildActionButton(
-              Icons.campaign_outlined, 
-              'Host an Event', 
-              () => context.pushNamed('organizer-onboarding'),
-              subtitle: 'Create a profile to start hosting',
-            );
-          },
-          loading: () => const Center(child: LinearProgressIndicator()),
-          error: (_, __) => const SizedBox.shrink(),
-        ),
-      ],
-    );
-  }
-
-  void _showOrganizerPicker(BuildContext context, List<Organizer> orgs) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Your Organizations', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            ...orgs.map((org) => ListTile(
-              leading: CircleAvatar(
-                backgroundImage: org.logoUrl != null ? NetworkImage(org.logoUrl!) : null,
-                child: org.logoUrl == null ? Text(org.name[0]) : null,
-              ),
-              title: Text(org.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(org.type.name.toUpperCase()),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/organizers/${org.id}/dashboard');
-              },
-            )),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildAdminSection(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
@@ -343,8 +228,6 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
         _buildActionButton(Icons.inventory_2_outlined, 'Seller Hub (My Listings)', () => context.push('/my-listings')),
         const SizedBox(height: 8),
         _buildActionButton(Icons.dashboard_customize_outlined, 'Housing Plug Dashboard', () => context.push('/plug-dashboard')),
-        const SizedBox(height: 8),
-        _buildActionButton(Icons.assignment_ind_outlined, 'Employer Dashboard', () => context.push('/employer-dashboard')),
         const SizedBox(height: 8),
         if (widget.user.isAdmin || widget.user.isClassRep) ...[
           _buildActionButton(Icons.menu_book_outlined, 'My Uploaded Notes', () => context.push('/notes?tab=1'), subtitle: 'Manage in Library tab'),
