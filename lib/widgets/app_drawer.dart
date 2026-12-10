@@ -112,7 +112,7 @@ class AppDrawer extends ConsumerWidget {
                   'Student Verification',
                   onTap: () {
                     Navigator.of(context).pop();
-                    context.push('/student-verification');
+                    context.push('/verify-student');
                   },
                 ),
 

@@ -288,13 +288,7 @@ class NotificationService implements NotificationSender {
           break;
 
         case NotificationType.gig:
-          if (n.title.contains('Application Update')) {
-            router.push('/my-gig-applications');
-          } else if (n.title.contains('New Gig Application')) {
-            router.push('/employer-dashboard');
-          } else {
-            router.push('/gig-detail/${n.targetId}');
-          }
+          router.push('/opportunities');
           break;
 
         case NotificationType.follower:

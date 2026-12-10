@@ -13,6 +13,7 @@ import 'package:unihub_mobile/features/housing/shared/providers.dart';
 import 'package:unihub_mobile/features/notes/shared/providers.dart';
 import 'package:unihub_mobile/features/chat/domain/models/chat_context.dart';
 import 'package:unihub_mobile/features/chat/shared/providers.dart';
+import 'package:unihub_mobile/core/utils/navigation_utils.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/empty_state.dart';
 import 'feed_repository.dart';
@@ -43,7 +44,7 @@ class NotificationsScreen extends ConsumerWidget {
         ),
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onSurface, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: () => NavigationUtils.safePop(context),
         ),
         actions: [
           if (user != null)

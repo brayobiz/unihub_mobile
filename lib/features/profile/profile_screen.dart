@@ -9,6 +9,7 @@ import 'package:unihub_mobile/features/auth/shared/providers.dart';
 import 'package:unihub_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:unihub_mobile/features/auth/domain/models/app_user.dart';
 
+import '../../core/utils/navigation_utils.dart';
 import '../../core/widgets/error_view.dart';
 
 import '../../../../core/constants/campus_constants.dart';
@@ -45,7 +46,7 @@ class ProfileScreen extends ConsumerWidget {
             elevation: 0,
             leading: IconButton(
               icon: Icon(Icons.arrow_back_rounded, color: theme.colorScheme.onSurface),
-              onPressed: () => context.pop(),
+              onPressed: () => NavigationUtils.safePop(context),
             ),
             actions: [
               IconButton(

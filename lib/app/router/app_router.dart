@@ -233,11 +233,7 @@ class RouterNotifier extends ChangeNotifier {
       }
 
       if (isSplash) {
-        final elapsed = _splashEntryTime != null ? DateTime.now().difference(_splashEntryTime!).inMilliseconds : 0;
-        if (isProfileFetching || isProfileMissing || elapsed < 300) {
-          if (!isProfileFetching && !isProfileMissing && elapsed < 300) {
-            Future.delayed(Duration(milliseconds: 305 - elapsed), () => _safeNotify());
-          }
+        if (isProfileFetching || isProfileMissing) {
           return null;
         }
       }

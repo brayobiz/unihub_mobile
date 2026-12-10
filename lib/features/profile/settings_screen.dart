@@ -14,6 +14,7 @@ import 'package:unihub_mobile/app/theme/theme_provider.dart';
 import 'package:unihub_mobile/services/data_export_service.dart';
 import '../admin/shared/providers.dart';
 import '../admin/domain/models/system_settings.dart';
+import '../../core/utils/navigation_utils.dart';
 import '../../core/widgets/error_view.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -48,7 +49,7 @@ class SettingsScreen extends ConsumerWidget {
             elevation: 0,
             leading: IconButton(
               icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onSurface, size: 20),
-              onPressed: () => context.pop(),
+              onPressed: () => NavigationUtils.safePop(context),
             ),
             title: Text(
               'Settings',
