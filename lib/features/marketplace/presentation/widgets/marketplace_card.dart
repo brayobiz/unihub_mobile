@@ -11,6 +11,7 @@ import '../../../../core/utils/date_formatter.dart';
 import '../../domain/models/listing.dart';
 import '../../shared/providers.dart';
 import '../../../chat/domain/models/chat_context.dart';
+import 'package:unihub_mobile/core/utils/navigation_utils.dart';
 
 class MarketplaceCard extends ConsumerWidget {
   final Listing listing;
@@ -61,7 +62,7 @@ class MarketplaceCard extends ConsumerWidget {
             color: Colors.transparent,
             child: InkWell(
               onTap: () {
-                context.push('/listing-detail/${listing.id}', extra: {
+                NavigationUtils.pushDebounced(context, '/listing-detail/${listing.id}', extra: {
                   'listing': listing,
                   'heroTag': effectiveHeroTag,
                 });

@@ -22,8 +22,7 @@ class MainNavigationScreen extends ConsumerStatefulWidget {
 }
 
 class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
-  // Audit Phase 4.15: Lazy Page Initialization
-  // Prevent all main screens from initializing Firestore queries at once.
+  // Navigation Smoothness Audit: Optimized page initialization to eliminate double-frame delays and spinner flickering during tab switches.
   late final Set<int> _initializedPages;
 
   @override
@@ -38,16 +37,19 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   }
 
   Widget _getPage(int index) {
-    if (!_initializedPages.contains(index)) {
-      return const _LazyPagePlaceholder();
-    }
+    _initializedPages.add(index);
 
     switch (index) {
-      case 0: return const DashboardScreen();
-      case 1: return const MarketplaceScreen();
-      case 2: return const HousingScreen();
-      case 3: return const ConversationsListScreen();
-      default: return const DashboardScreen();
+      case 0:
+        return const DashboardScreen();
+      case 1:
+        return const MarketplaceScreen();
+      case 2:
+        return const HousingScreen();
+      case 3:
+        return const ConversationsListScreen();
+      default:
+        return const DashboardScreen();
     }
   }
 
@@ -55,17 +57,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   Widget build(BuildContext context) {
     final rawIndex = ref.watch(mainNavigationIndexProvider);
     final currentIndex = (rawIndex >= 4 || rawIndex < 0) ? 0 : rawIndex;
-    
-    // Mark current page as initialized
-    if (!_initializedPages.contains(currentIndex)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _initializedPages.add(currentIndex);
-          });
-        }
-      });
-    }
+    _initializedPages.add(currentIndex);
 
     return Stack(
       children: [
@@ -80,87 +72,69 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
               const AnnouncementModalOrchestrator(),
             ],
           ),
-          bottomNavigationBar: Consumer(
-            builder: (context, ref, child) {
-              final currentUserId = ref.watch(authStateProvider).valueOrNull?.uid ?? '';
-              final unreadCount = ref.watch(unreadNotificationsCountProvider(null)).valueOrNull ?? 0;
-              final marketplaceUnreadCount = ref.watch(unreadNotificationsCountProvider('marketplace')).valueOrNull ?? 0;
-              final housingUnreadCount = ref.watch(unreadNotificationsCountProvider('housing')).valueOrNull ?? 0;
-              final chatUnreadCount = ref.watch(totalUnreadChatCountProvider(currentUserId)).valueOrNull ?? 0;
-
-              return Semantics(
-                label: 'Main Navigation Bar',
-                container: true,
-                child: NavigationBar(
-                  selectedIndex: currentIndex,
-                  onDestinationSelected: (index) {
-                    ref.read(mainNavigationIndexProvider.notifier).state = index;
-                  },
-                  destinations: [
-                    NavigationDestination(
-                      icon: unreadCount > 0 
-                        ? Badge(
-                            label: Text(unreadCount > 9 ? '9+' : '$unreadCount'),
-                            child: const Icon(Icons.home_outlined, semanticLabel: 'Home'),
-                          )
-                        : const Icon(Icons.home_outlined, semanticLabel: 'Home'),
-                      selectedIcon: unreadCount > 0
-                        ? Badge(
-                            label: Text(unreadCount > 9 ? '9+' : '$unreadCount'),
-                            child: const Icon(Icons.home_rounded, semanticLabel: 'Home'),
-                          )
-                        : const Icon(Icons.home_rounded, semanticLabel: 'Home'),
-                      label: 'Home',
-                    ),
-                    NavigationDestination(
-                      icon: marketplaceUnreadCount > 0
-                        ? Badge(
-                            label: Text(marketplaceUnreadCount > 9 ? '9+' : '$marketplaceUnreadCount'),
-                            child: const Icon(Icons.storefront_outlined, semanticLabel: 'Marketplace'),
-                          )
-                        : const Icon(Icons.storefront_outlined, semanticLabel: 'Marketplace'),
-                      selectedIcon: marketplaceUnreadCount > 0
-                        ? Badge(
-                            label: Text(marketplaceUnreadCount > 9 ? '9+' : '$marketplaceUnreadCount'),
-                            child: const Icon(Icons.storefront_rounded, semanticLabel: 'Marketplace'),
-                          )
-                        : const Icon(Icons.storefront_rounded, semanticLabel: 'Marketplace'),
-                      label: 'Market',
-                    ),
-                    NavigationDestination(
-                      icon: housingUnreadCount > 0
-                        ? Badge(
-                            label: Text(housingUnreadCount > 9 ? '9+' : '$housingUnreadCount'),
-                            child: const Icon(Icons.home_work_outlined, semanticLabel: 'Housing'),
-                          )
-                        : const Icon(Icons.home_work_outlined, semanticLabel: 'Housing'),
-                      selectedIcon: housingUnreadCount > 0
-                        ? Badge(
-                            label: Text(housingUnreadCount > 9 ? '9+' : '$housingUnreadCount'),
-                            child: const Icon(Icons.home_work_rounded, semanticLabel: 'Housing'),
-                          )
-                        : const Icon(Icons.home_work_rounded, semanticLabel: 'Housing'),
-                      label: 'Housing',
-                    ),
-                    NavigationDestination(
-                      icon: chatUnreadCount > 0
-                        ? Badge(
-                            label: Text(chatUnreadCount > 9 ? '9+' : '$chatUnreadCount'),
-                            child: const Icon(Icons.chat_bubble_outline_rounded, semanticLabel: 'Messages'),
-                          )
-                        : const Icon(Icons.chat_bubble_outline_rounded, semanticLabel: 'Messages'),
-                      selectedIcon: chatUnreadCount > 0
-                        ? Badge(
-                            label: Text(chatUnreadCount > 9 ? '9+' : '$chatUnreadCount'),
-                            child: const Icon(Icons.chat_bubble_rounded, semanticLabel: 'Messages'),
-                          )
-                        : const Icon(Icons.chat_bubble_rounded, semanticLabel: 'Messages'),
-                      label: 'Chat',
-                    ),
-                  ],
+          bottomNavigationBar: Semantics(
+            label: 'Main Navigation Bar',
+            container: true,
+            child: NavigationBar(
+              selectedIndex: currentIndex,
+              onDestinationSelected: (index) {
+                ref.read(mainNavigationIndexProvider.notifier).state = index;
+              },
+              destinations: const [
+                NavigationDestination(
+                  icon: _NavBadgeIcon(
+                    icon: Icons.home_outlined,
+                    module: null,
+                    semanticLabel: 'Home',
+                  ),
+                  selectedIcon: _NavBadgeIcon(
+                    icon: Icons.home_rounded,
+                    module: null,
+                    semanticLabel: 'Home',
+                  ),
+                  label: 'Home',
                 ),
-              );
-            },
+                NavigationDestination(
+                  icon: _NavBadgeIcon(
+                    icon: Icons.storefront_outlined,
+                    module: 'marketplace',
+                    semanticLabel: 'Marketplace',
+                  ),
+                  selectedIcon: _NavBadgeIcon(
+                    icon: Icons.storefront_rounded,
+                    module: 'marketplace',
+                    semanticLabel: 'Marketplace',
+                  ),
+                  label: 'Market',
+                ),
+                NavigationDestination(
+                  icon: _NavBadgeIcon(
+                    icon: Icons.home_work_outlined,
+                    module: 'housing',
+                    semanticLabel: 'Housing',
+                  ),
+                  selectedIcon: _NavBadgeIcon(
+                    icon: Icons.home_work_rounded,
+                    module: 'housing',
+                    semanticLabel: 'Housing',
+                  ),
+                  label: 'Housing',
+                ),
+                NavigationDestination(
+                  icon: _NavBadgeIcon(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    isChat: true,
+                    semanticLabel: 'Messages',
+                  ),
+                  selectedIcon: _NavBadgeIcon(
+                    icon: Icons.chat_bubble_rounded,
+                    isChat: true,
+                    semanticLabel: 'Messages',
+                  ),
+                  label: 'Chat',
+                ),
+              ],
+            ),
           ),
         ),
         Consumer(
@@ -182,15 +156,37 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   }
 }
 
-class _LazyPagePlaceholder extends StatelessWidget {
-  const _LazyPagePlaceholder();
+/// Isolated Badge widget to prevent full NavigationBar rebuilds on notification updates.
+class _NavBadgeIcon extends ConsumerWidget {
+  final IconData icon;
+  final String? module;
+  final bool isChat;
+  final String semanticLabel;
+
+  const _NavBadgeIcon({
+    required this.icon,
+    this.module,
+    this.isChat = false,
+    required this.semanticLabel,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int count;
+    if (isChat) {
+      final currentUserId = ref.watch(authStateProvider).valueOrNull?.uid ?? '';
+      count = ref.watch(totalUnreadChatCountProvider(currentUserId)).valueOrNull ?? 0;
+    } else {
+      count = ref.watch(unreadNotificationsCountProvider(module)).valueOrNull ?? 0;
+    }
+
+    final iconWidget = Icon(icon, semanticLabel: semanticLabel);
+
+    if (count <= 0) return iconWidget;
+
+    return Badge(
+      label: Text(count > 9 ? '9+' : '$count'),
+      child: iconWidget,
     );
   }
 }

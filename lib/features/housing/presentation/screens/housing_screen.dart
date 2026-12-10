@@ -20,6 +20,7 @@ import 'package:unihub_mobile/features/announcements/presentation/widgets/announ
 import 'package:unihub_mobile/features/campus_filter/presentation/widgets/campus_filter_selector.dart';
 import 'package:unihub_mobile/features/campus_filter/shared/providers.dart';
 import 'package:unihub_mobile/features/ads/ads_module.dart';
+import 'package:unihub_mobile/core/utils/navigation_utils.dart';
 
 import '../controllers/paginated_housing_controller.dart';
 import '../../../../core/widgets/error_view.dart';
@@ -987,7 +988,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
             final listing = listings[listingIndex];
             return HousingCard(
               listing: listing,
-              onTap: () => context.push('/housing-detail/${listing.id}', extra: listing),
+              onTap: () => NavigationUtils.pushDebounced(context, '/housing-detail/${listing.id}', extra: listing),
               onFavoriteTap: () {
                 final user = ref.read(appUserProvider).valueOrNull;
                 if (user == null) {

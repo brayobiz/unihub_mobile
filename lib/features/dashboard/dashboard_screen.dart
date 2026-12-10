@@ -27,6 +27,7 @@ import '../announcements/presentation/widgets/announcement_display.dart';
 import '../campus_filter/presentation/widgets/campus_filter_selector.dart';
 import '../ads/ads_module.dart';
 import '../../core/widgets/error_view.dart';
+import '../../core/utils/navigation_utils.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -813,7 +814,7 @@ class _HousingPreviewSection extends ConsumerWidget {
                       child: HousingCard(
                         listing: listings[index],
                         isCompact: true,
-                        onTap: () => context.push('/housing-detail/${listings[index].id}', extra: listings[index]),
+                        onTap: () => NavigationUtils.pushDebounced(context, '/housing-detail/${listings[index].id}', extra: listings[index]),
                       ),
                     ),
                   ),
@@ -834,25 +835,25 @@ class _HousingPreviewSection extends ConsumerWidget {
 void _handleItemTap(BuildContext context, SmartFeedItem item) {
   if (item.model.type == FeedType.housing) {
     if (item.originalData is RoommateProfile) {
-      context.push('/roommates'); // Or a specific detail screen if I had one
+      NavigationUtils.pushDebounced(context, '/roommates');
     } else if (item.originalData is HousingListing) {
       final h = item.originalData as HousingListing;
-      context.push('/housing-detail/${h.id}', extra: h);
+      NavigationUtils.pushDebounced(context, '/housing-detail/${h.id}', extra: h);
     }
   } else if (item.model.type == FeedType.notes) {
     if (item.originalData is NoteListing) {
       final n = item.originalData as NoteListing;
-      context.push('/note-detail/${n.id}', extra: n);
+      NavigationUtils.pushDebounced(context, '/note-detail/${n.id}', extra: n);
     }
   } else if (item.model.type == FeedType.marketplace) {
     if (item.originalData is Listing) {
       final l = item.originalData as Listing;
-      context.push('/listing-detail/${l.id}', extra: l);
+      NavigationUtils.pushDebounced(context, '/listing-detail/${l.id}', extra: l);
     }
   } else if (item.model.type == FeedType.community) {
     if (item.originalData is FeedItem) {
       final f = item.originalData as FeedItem;
-      context.push('/community-detail/${f.id}', extra: f);
+      NavigationUtils.pushDebounced(context, '/community-detail/${f.id}', extra: f);
     }
   }
 }
