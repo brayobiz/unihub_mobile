@@ -69,12 +69,21 @@ class _NotesScreenState extends ConsumerState<NotesScreen> with SingleTickerProv
             );
           },
         ),
-        title: Text(
-          'Ulify Study',
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Ulify Study',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 2),
+            const CampusFilterSelector(isCompact: true),
+          ],
         ),
         bottom: TabBar(
           controller: _tabController,
@@ -146,10 +155,6 @@ class _NotesScreenState extends ConsumerState<NotesScreen> with SingleTickerProv
       body: Column(
         children: [
           const RelevantAnnouncementsWidget(feature: 'notes'),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: CampusFilterSelector(),
-          ),
           Expanded(
             child: TabBarView(
               controller: _tabController,

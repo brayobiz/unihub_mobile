@@ -475,6 +475,15 @@ class NotificationService implements NotificationSender {
                 isEnabled = settings['system'] ?? true;
                 break;
 
+              case NotificationType.gig:
+                // TODO: Handle this case.
+                throw UnimplementedError();
+              case NotificationType.community:
+                // TODO: Handle this case.
+                throw UnimplementedError();
+              case NotificationType.events:
+                // TODO: Handle this case.
+                throw UnimplementedError();
             }
 
             if (!isEnabled) return;

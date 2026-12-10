@@ -74,12 +74,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             
             // 1. Immediate Context & Discovery Tools
             const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: CampusFilterSelector(),
-              ),
-            ),
-            const SliverToBoxAdapter(
               child: RelevantAnnouncementsWidget(),
             ),
             const SliverToBoxAdapter(
@@ -164,6 +158,7 @@ class _DashboardAppBar extends ConsumerWidget {
 
     return SliverAppBar(
       pinned: true,
+      toolbarHeight: 58,
       backgroundColor: theme.colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 1,
@@ -182,23 +177,38 @@ class _DashboardAppBar extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                greetingText,
-                style: GoogleFonts.plusJakartaSans(
-                  color: theme.colorScheme.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          greetingText,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: theme.colorScheme.onSurface,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        getGreetingIcon(),
+                        color: getGreetingIconColor(),
+                        size: 15,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  const CampusFilterSelector(isCompact: true),
+                ],
               ),
-            ),
-            const SizedBox(width: 6),
-            Icon(
-              getGreetingIcon(),
-              color: getGreetingIconColor(),
-              size: 18,
             ),
             if (userData != null && !userData.isEmailVerified) ...[
               const SizedBox(width: 6),

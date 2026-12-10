@@ -85,12 +85,20 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> with Sing
             tooltip: 'Open campus utilities drawer',
           ),
         ),
-        title: Text(
-          'Marketplace',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-          ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Marketplace',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 2),
+            const CampusFilterSelector(isCompact: true),
+          ],
         ),
         actions: [
           // 1. New "Sell" Action in AppBar
@@ -286,20 +294,8 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> with Sing
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildSearchBar(controller, filterState),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Expanded(
-                flex: 3,
-                child: CampusFilterSelector(),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 4,
-                child: _buildCategoryDropdown(filterState, controller, isDiscovery: true),
-              ),
-            ],
-          ),
+          const SizedBox(height: 12),
+          _buildCategoryDropdown(filterState, controller, isDiscovery: true),
         ],
       ),
     );

@@ -7,7 +7,14 @@ import '../../shared/providers.dart';
 import '../../../auth/shared/providers.dart';
 
 class CampusFilterSelector extends ConsumerWidget {
-  const CampusFilterSelector({super.key});
+  final bool isCompact;
+  final EdgeInsetsGeometry? padding;
+
+  const CampusFilterSelector({
+    super.key,
+    this.isCompact = false,
+    this.padding,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,29 +43,65 @@ class CampusFilterSelector extends ConsumerWidget {
         break;
     }
 
+    if (isCompact) {
+      return InkWell(
+        onTap: () => showCampusBottomSheet(context),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: padding ?? const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.secondary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppColors.secondary.withValues(alpha: 0.25),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: AppColors.secondary),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.secondary,
+                    fontSize: 12,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 14,
+                color: AppColors.secondary,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return InkWell(
       onTap: () => showCampusBottomSheet(context),
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: padding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
+          color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.02),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: AppColors.secondary),
+            Icon(icon, size: 16, color: AppColors.secondary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -75,7 +118,7 @@ class CampusFilterSelector extends ConsumerWidget {
             Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 18,
-              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
             ),
           ],
         ),

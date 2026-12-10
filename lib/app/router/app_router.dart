@@ -61,7 +61,6 @@ import '../../features/shared/help_centre_screen.dart';
 import '../../features/shared/notifications_screen.dart';
 import '../../features/shared/feed_item_detail_screen.dart';
 import '../../features/shared/global_search_screen.dart';
-import '../../features/shared/campus_pulse_screen.dart';
 import '../../features/shared/banned_screen.dart';
 import '../../features/shared/maintenance_screen.dart';
 import '../../features/shared/connection_error_screen.dart';
@@ -423,10 +422,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/global-search',
         name: 'global-search',
         builder: (context, state) => const GlobalSearchScreen(),
-      ),
-      GoRoute(
-        path: '/campus-pulse',
-        builder: (context, state) => const CampusPulseScreen(),
       ),
       GoRoute(
         path: '/main',

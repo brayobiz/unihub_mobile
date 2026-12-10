@@ -136,8 +136,6 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSearchBar(),
-                    const SizedBox(height: 12),
-                    const CampusFilterSelector(),
                     if (_searchController.text.isEmpty && _recentSearches.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       _buildRecentSearches(),
@@ -205,6 +203,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     return SliverAppBar(
       floating: true,
       pinned: true,
+      toolbarHeight: 58,
       elevation: 0,
       backgroundColor: theme.colorScheme.surface,
       surfaceTintColor: Colors.transparent,
@@ -214,6 +213,22 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
           icon: Icon(Icons.menu_rounded, color: theme.colorScheme.onSurface),
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
+      ),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Campus Housing',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const CampusFilterSelector(isCompact: true),
+        ],
       ),
       actions: [
         IconButton(
