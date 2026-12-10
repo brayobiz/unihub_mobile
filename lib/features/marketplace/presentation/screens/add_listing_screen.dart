@@ -52,64 +52,76 @@ class _AddListingScreenState extends ConsumerState<AddListingScreen> {
 
     final int currentStep = state.currentStep;
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (currentStep > 0) {
+          _pageController.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+          controller.previousStep();
+        } else {
+          _handleExit(context, controller);
+        }
+      },
+      child: Scaffold(
         backgroundColor: theme.colorScheme.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onSurface, size: 20),
-          onPressed: () {
-            if (currentStep > 0) {
-              _pageController.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-              controller.previousStep();
-            } else {
-              _handleExit(context, controller);
-            }
-          },
-        ),
-        title: Column(
-          children: [
-            Text(
-              widget.listing == null ? 'Create Listing' : 'Edit Listing',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurface, 
-                fontWeight: FontWeight.bold, 
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 4),
-            _buildStepIndicator(currentStep),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: IconButton(
-              icon: Icon(_showPreview ? Icons.edit_note_rounded : Icons.remove_red_eye_outlined, color: theme.colorScheme.primary),
-              onPressed: () => setState(() => _showPreview = !_showPreview),
-            ),
+        appBar: AppBar(
+          backgroundColor: theme.colorScheme.surface,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onSurface, size: 20),
+            onPressed: () {
+              if (currentStep > 0) {
+                _pageController.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                controller.previousStep();
+              } else {
+                _handleExit(context, controller);
+              }
+            },
           ),
-        ],
-      ),
-      body: state.isLoading 
-        ? Center(child: CircularProgressIndicator(color: theme.colorScheme.primary))
-        : Stack(
+          title: Column(
             children: [
-              PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  _buildStep1(state, controller),
-                  _buildStep2(state, controller),
-                  _buildStep3(state, controller),
-                ],
+              Text(
+                widget.listing == null ? 'Create Listing' : 'Edit Listing',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
-              if (_showPreview)
-                _buildPreviewOverlay(state),
+              const SizedBox(height: 4),
+              _buildStepIndicator(currentStep),
             ],
           ),
-      bottomNavigationBar: _buildBottomAction(state, controller),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                icon: Icon(_showPreview ? Icons.edit_note_rounded : Icons.remove_red_eye_outlined, color: theme.colorScheme.primary),
+                onPressed: () => setState(() => _showPreview = !_showPreview),
+              ),
+            ),
+          ],
+        ),
+        body: state.isLoading
+          ? Center(child: CircularProgressIndicator(color: theme.colorScheme.primary))
+          : Stack(
+              children: [
+                PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    _buildStep1(state, controller),
+                    _buildStep2(state, controller),
+                    _buildStep3(state, controller),
+                  ],
+                ),
+                if (_showPreview)
+                  _buildPreviewOverlay(state),
+              ],
+            ),
+        bottomNavigationBar: _buildBottomAction(state, controller),
+      ),
     );
   }
 
@@ -1064,6 +1076,7 @@ class _AddListingScreenState extends ConsumerState<AddListingScreen> {
           TextButton(
             onPressed: () {
               controller.clearDraft();
+              controller.reset();
               Navigator.pop(context);
               context.pop();
             },
