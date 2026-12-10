@@ -365,11 +365,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> with Sing
           }).toList(),
           onChanged: (String? newValue) {
             if (newValue != null) {
-              if (isDiscovery && newValue != 'All') {
-                context.push('/category-discovery/$newValue');
-              } else {
-                controller.setCategory(newValue == 'All' ? null : newValue);
-              }
+              controller.setCategory(newValue == 'All' ? null : newValue);
             }
           },
         ),

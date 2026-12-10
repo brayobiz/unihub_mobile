@@ -267,21 +267,31 @@ class _AddListingScreenState extends ConsumerState<AddListingScreen> {
           const SizedBox(height: 24),
           _buildSectionHeader(context, 'Growth Phase: Free Promotions', Icons.rocket_launch_outlined),
           const SizedBox(height: 8),
-          // Growth Phase: All users get free promotions
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+              color: isVerified
+                  ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
+                  : theme.colorScheme.surfaceVariant.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                Icon(Icons.rocket_launch_rounded, size: 20, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.rocket_launch_rounded,
+                  size: 20,
+                  color: isVerified ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Growth Phase Benefit: You get premium visibility for free! Enjoy Boosts and Featured slots at no cost.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onPrimaryContainer, fontWeight: FontWeight.w600),
+                    isVerified
+                        ? 'Growth Phase Benefit: You get premium visibility for free! Enjoy Boosts and Featured slots at no cost.'
+                        : 'Verification Required: Verify your identity or student status to unlock free Featured slots and Instant Boosts!',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: isVerified ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -290,21 +300,27 @@ class _AddListingScreenState extends ConsumerState<AddListingScreen> {
           const SizedBox(height: 16),
           _buildPromotionToggle(
             title: 'Feature Listing',
-            subtitle: 'Place your item in the "Featured" section for 7 days.',
+            subtitle: isVerified
+                ? 'Place your item in the "Featured" section for 7 days.'
+                : 'Verification required to feature listings.',
             value: state.promoteAsFeatured,
-            onChanged: (val) => controller.togglePromoteFeatured(val),
+            onChanged: isVerified ? (val) => controller.togglePromoteFeatured(val) : null,
           ),
           _buildPromotionToggle(
             title: 'Sponsored Slot',
-            subtitle: 'Keep your item at the top of search results for 3 days.',
+            subtitle: isVerified
+                ? 'Keep your item at the top of search results for 3 days.'
+                : 'Verification required for sponsored slots.',
             value: state.promoteAsSponsored,
-            onChanged: (val) => controller.togglePromoteSponsored(val),
+            onChanged: isVerified ? (val) => controller.togglePromoteSponsored(val) : null,
           ),
           _buildPromotionToggle(
             title: 'Instant Boost',
-            subtitle: 'Push your listing to the top of the "Recently Added" feed.',
+            subtitle: isVerified
+                ? 'Push your listing to the top of the "Recently Added" feed.'
+                : 'Verification required to boost listings.',
             value: state.applyBoost,
-            onChanged: (val) => controller.toggleApplyBoost(val),
+            onChanged: isVerified ? (val) => controller.toggleApplyBoost(val) : null,
           ),
           const SizedBox(height: 24),
           _buildTextField(
@@ -923,7 +939,38 @@ class _AddListingScreenState extends ConsumerState<AddListingScreen> {
             flex: 2,
             child: FilledButton(
               onPressed: state.isLoading ? null : () async {
+                if (currentStep == 0) {
+                  if (state.category.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Please select a category for your item'),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                    return;
+                  }
+                } else if (currentStep == 1) {
+                  if (state.title.trim().length < 3) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Please enter a product title (at least 3 characters)'),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                    return;
+                  }
+                }
+
                 if (isLastStep) {
+                  if (state.price <= 0) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Please enter a valid price greater than KES 0'),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                    return;
+                  }
                   final success = await controller.publish();
                   if (success && mounted) {
                     _showSuccessDialog(context);

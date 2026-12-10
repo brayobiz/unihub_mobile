@@ -156,7 +156,12 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
       }
     }
 
-    final fetchLimit = limit ?? 20;
+    final bool hasClientFilters = (searchQuery != null && searchQuery.isNotEmpty) ||
+                                  (conditions != null && conditions.isNotEmpty) ||
+                                  (categoryAttributes != null && categoryAttributes.isNotEmpty);
+
+    final baseLimit = limit ?? 20;
+    final fetchLimit = hasClientFilters ? baseLimit * 3 : baseLimit;
     
     yield* query.limit(fetchLimit).snapshots().map((snapshot) {
       var items = snapshot.docs
@@ -202,7 +207,11 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
       }
     }
 
-    final fetchLimit = searchQuery != null && searchQuery.isNotEmpty ? limit * 3 : limit;
+    final bool hasClientFilters = (searchQuery != null && searchQuery.isNotEmpty) ||
+                                  (conditions != null && conditions.isNotEmpty) ||
+                                  (categoryAttributes != null && categoryAttributes.isNotEmpty);
+
+    final fetchLimit = hasClientFilters ? limit * 3 : limit;
 
     final snapshot = await query.limit(fetchLimit).get(const GetOptions(source: Source.serverAndCache));
     

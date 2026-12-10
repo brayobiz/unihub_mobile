@@ -396,12 +396,15 @@ class AddListingController extends StateNotifier<AddListingState> {
                              user.accountType == 'business';
 
       final imageUrls = [...state.existingImageUrls];
-      
+      final List<File> remainingSelected = List<File>.from(state.selectedImages);
+      final List<File> successfullyUploaded = [];
+
       for (var i = 0; i < state.selectedImages.length; i++) {
+        final file = state.selectedImages[i];
         final url = await _ref.read(storageRepositoryProvider).uploadFile(
           path: 'listings/${state.id}',
           id: 'image_${DateTime.now().millisecondsSinceEpoch}_$i',
-          file: state.selectedImages[i],
+          file: file,
           onProgress: (sent, total) {
              state = state.copyWith(
                uploadProgress: (i / state.selectedImages.length) + 
@@ -410,6 +413,16 @@ class AddListingController extends StateNotifier<AddListingState> {
           },
         );
         imageUrls.add(url);
+        successfullyUploaded.add(file);
+      }
+
+      // Incrementally move uploaded files to existingImageUrls to prevent duplication on retry
+      if (successfullyUploaded.isNotEmpty) {
+        remainingSelected.removeWhere((f) => successfullyUploaded.contains(f));
+        state = state.copyWith(
+          existingImageUrls: imageUrls,
+          selectedImages: remainingSelected,
+        );
       }
 
       state = state.copyWith(uploadProgress: 1.0);

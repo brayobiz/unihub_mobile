@@ -797,6 +797,9 @@ class _SellerProfileScreenState extends ConsumerState<SellerProfileScreen> {
 
   Widget _buildStickyActionBar(BuildContext context, AppUser seller) {
     final theme = Theme.of(context);
+    final bool hasWhatsApp = (seller.whatsappNumber != null && seller.whatsappNumber!.trim().isNotEmpty) ||
+                             (seller.phoneNumber != null && seller.phoneNumber!.trim().isNotEmpty);
+
     return Container(
       padding: EdgeInsets.fromLTRB(24, 16, 24, MediaQuery.of(context).padding.bottom + 16),
       decoration: BoxDecoration(
@@ -886,23 +889,26 @@ class _SellerProfileScreenState extends ConsumerState<SellerProfileScreen> {
           Expanded(
             flex: 3,
             child: ElevatedButton(
-              onPressed: _isStartingChat ? null : () {
+              onPressed: (_isStartingChat || !hasWhatsApp) ? null : () {
                 HapticFeedback.lightImpact();
                 _launchWhatsApp(context, seller.whatsappNumber ?? seller.phoneNumber, seller.fullName);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF25D366),
-                foregroundColor: Colors.white,
+                backgroundColor: hasWhatsApp ? const Color(0xFF25D366) : theme.colorScheme.surfaceContainerHighest,
+                foregroundColor: hasWhatsApp ? Colors.white : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.message, size: 20),
-                  SizedBox(width: 8),
-                  Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Icon(Icons.message, size: 20),
+                  const SizedBox(width: 8),
+                  Text(
+                    hasWhatsApp ? 'WhatsApp' : 'No WhatsApp',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ],
               ),
             ),
