@@ -231,8 +231,9 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
                 _buildTextField(
                   controller: _titleController,
                   label: 'Property Title',
+                  isRequired: true,
                   hint: 'e.g. Modern Hostel near Main Gate',
-                  validator: (v) => v!.isEmpty ? 'Required' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                   onChanged: controller.updateTitle,
                 ),
                 const SizedBox(height: 20),
@@ -254,15 +255,16 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
                       child: _buildTextField(
                         controller: _rentController,
                         label: 'Rent / Month (KES)',
+                        isRequired: true,
                         hint: '8500',
                         keyboardType: TextInputType.number,
                         prefixIcon: Icons.payments_outlined,
                         validator: (v) {
-                          if (v == null || v.isEmpty) return 'Required';
-                          if (double.tryParse(v) == null || double.parse(v) <= 0) return 'Invalid amount';
+                          if (v == null || v.trim().isEmpty) return 'Required';
+                          if (double.tryParse(v.trim()) == null || double.parse(v.trim()) <= 0) return 'Invalid amount';
                           return null;
                         },
-                        onChanged: (v) => controller.updateRent(double.tryParse(v) ?? 0),
+                        onChanged: (v) => controller.updateRent(double.tryParse(v.trim()) ?? 0),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -270,13 +272,14 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
                       child: _buildTextField(
                         controller: _depositController,
                         label: 'Deposit (KES)',
-                        hint: '8500',
+                        isRequired: false,
+                        hint: 'Optional (e.g. 8500)',
                         keyboardType: TextInputType.number,
                         validator: (v) {
-                          if (v != null && v.isNotEmpty && double.tryParse(v) == null) return 'Invalid';
+                          if (v != null && v.trim().isNotEmpty && double.tryParse(v.trim()) == null) return 'Invalid';
                           return null;
                         },
-                        onChanged: (v) => controller.updateDeposit(double.tryParse(v) ?? 0),
+                        onChanged: (v) => controller.updateDeposit(double.tryParse(v.trim()) ?? 0),
                       ),
                     ),
                   ],
@@ -290,9 +293,10 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
                       child: _buildTextField(
                         controller: _locationController,
                         label: 'Location / Area',
+                        isRequired: true,
                         hint: 'e.g. Juja South',
                         prefixIcon: Icons.location_on_outlined,
-                        validator: (v) => v!.isEmpty ? 'Required' : null,
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                         onChanged: controller.updateLocation,
                       ),
                     ),
@@ -300,7 +304,8 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
                     Expanded(
                       child: _buildTextField(
                         controller: _distanceController,
-                        label: 'Distance (Manual or Auto)',
+                        label: 'Distance',
+                        isRequired: false,
                         hint: 'e.g. 5 mins walk',
                         prefixIcon: Icons.directions_walk,
                         onChanged: controller.updateDistance,
@@ -309,7 +314,7 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
                   ],
                 ),
                 const SizedBox(height: 32),
-                _buildSectionLabel(context, 'Amenities', Icons.checklist_rounded),
+                _buildSectionLabel(context, 'Amenities (Optional)', Icons.checklist_rounded),
                 const SizedBox(height: 12),
                 _buildAmenitiesWrap(state, controller),
                 const SizedBox(height: 32),
@@ -318,6 +323,7 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
                 _buildTextField(
                   controller: _descriptionController,
                   label: 'About the property',
+                  isRequired: false,
                   hint: 'Describe house rules, nearby features, availability...',
                   maxLines: 4,
                   onChanged: controller.updateDescription,
@@ -497,10 +503,16 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
   }
 
   Widget _buildUniversityDropdown(AddHousingState state, AddHousingController controller) {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Target Campus / University', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+        Row(
+          children: [
+            const Text('Target Campus / University', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+            Text(' *', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.colorScheme.error)),
+          ],
+        ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: state.university,
@@ -766,6 +778,7 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
     required TextEditingController controller,
     required String label,
     required String hint,
+    bool isRequired = false,
     int maxLines = 1,
     TextInputType? keyboardType,
     IconData? prefixIcon,
@@ -776,7 +789,15 @@ class _AddHousingScreenState extends ConsumerState<AddHousingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
+        Row(
+          children: [
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
+            if (isRequired)
+              Text(' *', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.colorScheme.error))
+            else
+              Text(' (Optional)', style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant.withOpacity(0.7))),
+          ],
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,

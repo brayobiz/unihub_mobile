@@ -73,6 +73,8 @@ class PaginatedHousingController extends StateNotifier<PaginatedState<HousingLis
     _subscription?.cancel();
     state = state.copyWith(isLoading: true, error: null);
     
+    final bool hasClientFilters = _filter.location != null && _filter.location!.isNotEmpty;
+
     // We only use stream for the FIRST page to keep it fresh
     _subscription = _ref.read(housingRepositoryProvider).watchListings(
       limit: _pageSize,
@@ -92,7 +94,7 @@ class PaginatedHousingController extends StateNotifier<PaginatedState<HousingLis
           state = state.copyWith(
             items: filteredItems,
             isLoading: false,
-            hasMore: items.length >= _pageSize,
+            hasMore: hasClientFilters ? items.isNotEmpty : items.length >= _pageSize,
             lastCursor: items.isNotEmpty ? items.last : null,
             error: null,
           );
@@ -137,10 +139,12 @@ class PaginatedHousingController extends StateNotifier<PaginatedState<HousingLis
         final existingIds = state.items.map((i) => i.id).toSet();
         final uniqueNewItems = filteredNewItems.where((i) => !existingIds.contains(i.id)).toList();
 
+        final bool hasClientFilters = _filter.location != null && _filter.location!.isNotEmpty;
+
         state = state.copyWith(
           items: [...state.items, ...uniqueNewItems],
           isFetchingMore: false,
-          hasMore: newItems.length >= _pageSize,
+          hasMore: hasClientFilters ? newItems.isNotEmpty : newItems.length >= _pageSize,
           lastCursor: newItems.isNotEmpty ? newItems.last : state.lastCursor,
         );
       }

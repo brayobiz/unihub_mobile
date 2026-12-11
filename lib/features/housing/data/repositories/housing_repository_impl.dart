@@ -82,7 +82,10 @@ class HousingRepositoryImpl implements HousingRepository {
       }
     }
 
-    final snapshot = await query.limit(limit).get();
+    final bool hasClientFilters = location != null && location.isNotEmpty;
+    final fetchLimit = hasClientFilters ? limit * 3 : limit;
+
+    final snapshot = await query.limit(fetchLimit).get();
     var listings = snapshot.docs.map((doc) => HousingListing.fromFirestore(doc)).toList();
     
     // Substring location filter remains client-side as Firestore doesn't support it
@@ -174,7 +177,10 @@ class HousingRepositoryImpl implements HousingRepository {
       }
     }
 
-    yield* query.limit(limit).snapshots().map((snapshot) {
+    final bool hasClientFilters = location != null && location.isNotEmpty;
+    final fetchLimit = hasClientFilters ? limit * 3 : limit;
+
+    yield* query.limit(fetchLimit).snapshots().map((snapshot) {
       var listings = snapshot.docs.map((doc) => HousingListing.fromFirestore(doc)).toList();
       
       // Client-side filtering for location (substring match)

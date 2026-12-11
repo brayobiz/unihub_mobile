@@ -111,6 +111,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     final spatialContext = ref.watch(housingSpatialSearchProvider);
     final hasActiveFilters = ref.watch(housingTypeFilterProvider) != null || 
                             ref.watch(housingGenderFilterProvider) != null ||
+                            ref.watch(housingMinRentFilterProvider) != null ||
                             ref.watch(housingMaxRentFilterProvider) != null ||
                             (locationFilter != null && locationFilter.isNotEmpty) ||
                             spatialContext != null;
@@ -178,8 +179,6 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                     ],
                     const SizedBox(height: 16),
                     if (locationFilter == null || locationFilter.isEmpty) ...[
-                      _buildNearbyAreas(),
-                      const SizedBox(height: 16),
                       _buildFeaturedSection(),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 16),
@@ -627,6 +626,8 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     final gender = ref.watch(housingGenderFilterProvider);
     final spatialContext = ref.watch(housingSpatialSearchProvider);
     final location = ref.watch(housingLocationFilterProvider);
+    final minRent = ref.watch(housingMinRentFilterProvider);
+    final maxRent = ref.watch(housingMaxRentFilterProvider);
     
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -640,6 +641,10 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
             _buildFilterChip(type.name, () => ref.read(housingTypeFilterProvider.notifier).state = null),
           if (gender != null) 
             _buildFilterChip(gender.name, () => ref.read(housingGenderFilterProvider.notifier).state = null),
+          if (minRent != null)
+            _buildFilterChip('Min KES ${minRent.toInt()}', () => ref.read(housingMinRentFilterProvider.notifier).state = null),
+          if (maxRent != null)
+            _buildFilterChip('Max KES ${maxRent.toInt()}', () => ref.read(housingMaxRentFilterProvider.notifier).state = null),
         ],
       ),
     );
@@ -822,44 +827,6 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildNearbyAreas() {
-    return Consumer(
-      builder: (context, ref, _) {
-        final theme = Theme.of(context);
-        final locations = ref.watch(housingUniqueLocationsProvider);
-        if (locations.isEmpty) return const SizedBox.shrink();
-        
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Popular Areas', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 40,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: locations.length,
-                itemBuilder: (context, index) {
-                  final loc = locations[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ActionChip(
-                      label: Text(loc),
-                      onPressed: () => ref.read(housingLocationFilterProvider.notifier).state = loc,
-                      backgroundColor: theme.colorScheme.surfaceVariant.withValues(alpha: 0.3),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: theme.colorScheme.primary),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 
@@ -1103,14 +1070,50 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
   }
 }
 
-class HousingFilterSheet extends ConsumerWidget {
+class HousingFilterSheet extends ConsumerStatefulWidget {
   const HousingFilterSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HousingFilterSheet> createState() => _HousingFilterSheetState();
+}
+
+class _HousingFilterSheetState extends ConsumerState<HousingFilterSheet> {
+  late final TextEditingController _minRentController;
+  late final TextEditingController _maxRentController;
+
+  @override
+  void initState() {
+    super.initState();
+    final minRent = ref.read(housingMinRentFilterProvider);
+    final maxRent = ref.read(housingMaxRentFilterProvider);
+    _minRentController = TextEditingController(text: minRent != null ? minRent.toInt().toString() : '');
+    _maxRentController = TextEditingController(text: maxRent != null ? maxRent.toInt().toString() : '');
+  }
+
+  @override
+  void dispose() {
+    _minRentController.dispose();
+    _maxRentController.dispose();
+    super.dispose();
+  }
+
+  void _applyRentFilter() {
+    final minVal = double.tryParse(_minRentController.text.trim());
+    final maxVal = double.tryParse(_maxRentController.text.trim());
+    ref.read(housingMinRentFilterProvider.notifier).state = (minVal != null && minVal > 0) ? minVal : null;
+    ref.read(housingMaxRentFilterProvider.notifier).state = (maxVal != null && maxVal > 0) ? maxVal : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.only(
+        top: 24,
+        left: 24,
+        right: 24,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -1139,17 +1142,75 @@ class HousingFilterSheet extends ConsumerWidget {
                   onPressed: () {
                     ref.read(housingTypeFilterProvider.notifier).state = null;
                     ref.read(housingGenderFilterProvider.notifier).state = null;
+                    ref.read(housingMinRentFilterProvider.notifier).state = null;
                     ref.read(housingMaxRentFilterProvider.notifier).state = null;
                     ref.read(housingLocationFilterProvider.notifier).state = null;
+                    ref.read(housingFurnishedFilterProvider.notifier).state = null;
+                    ref.read(housingSpatialSearchProvider.notifier).state = null;
+                    _minRentController.clear();
+                    _maxRentController.clear();
                     Navigator.pop(context);
                   },
                   child: const Text('Reset All', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w800)),
                 ),
               ],
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 28),
+            _buildSectionHeader(context, 'Price Range (KES / Month)'),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _minRentController,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => _applyRentFilter(),
+                    decoration: InputDecoration(
+                      labelText: 'Min Rent',
+                      hintText: 'e.g. 5000',
+                      prefixText: 'KES ',
+                      filled: true,
+                      fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text('—', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _maxRentController,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => _applyRentFilter(),
+                    decoration: InputDecoration(
+                      labelText: 'Max Rent',
+                      hintText: 'e.g. 15000',
+                      prefixText: 'KES ',
+                      filled: true,
+                      fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildQuickPriceChip('Under 6k', null, 6000),
+                _buildQuickPriceChip('6k - 10k', 6000, 10000),
+                _buildQuickPriceChip('10k - 15k', 10000, 15000),
+                _buildQuickPriceChip('Above 15k', 15000, null),
+              ],
+            ),
+            const SizedBox(height: 28),
             _buildSectionHeader(context, 'Area / Neighborhood'),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Consumer(builder: (context, ref, _) {
               final locations = ref.watch(housingUniqueLocationsProvider);
               final selectedLocation = ref.watch(housingLocationFilterProvider);
@@ -1175,60 +1236,94 @@ class HousingFilterSheet extends ConsumerWidget {
                 }).toList(),
               );
             }),
-            const SizedBox(height: 32),
+            const SizedBox(height: 28),
             _buildSectionHeader(context, 'Accommodation Type'),
-            const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: HousingType.values.map((type) {
-              final isSelected = ref.watch(housingTypeFilterProvider) == type;
-              return _buildChoiceChip(
-                context,
-                label: type.name.replaceAll(RegExp(r'(?=[A-Z])'), ' '),
-                isSelected: isSelected,
-                onSelected: (val) => ref.read(housingTypeFilterProvider.notifier).state = val ? type : null,
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 32),
-          _buildSectionHeader(context, 'Gender Restriction'),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: GenderRestriction.values.map((g) {
-              final isSelected = ref.watch(housingGenderFilterProvider) == g;
-              return _buildChoiceChip(
-                context,
-                label: g.name.replaceAll(RegExp(r'(?=[A-Z])'), ' '),
-                isSelected: isSelected,
-                onSelected: (val) => ref.read(housingGenderFilterProvider.notifier).state = val ? g : null,
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 40),
-          _buildNotifyMeButton(context, ref),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 58,
-            child: FilledButton(
-              onPressed: () => Navigator.pop(context),
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-              child: const Text('Show Results', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: HousingType.values.map((type) {
+                final isSelected = ref.watch(housingTypeFilterProvider) == type;
+                return _buildChoiceChip(
+                  context,
+                  label: type.name.replaceAll(RegExp(r'(?=[A-Z])'), ' '),
+                  isSelected: isSelected,
+                  onSelected: (val) => ref.read(housingTypeFilterProvider.notifier).state = val ? type : null,
+                );
+              }).toList(),
             ),
-          ),
-          const SizedBox(height: 24),
-        ],
+            const SizedBox(height: 28),
+            _buildSectionHeader(context, 'Gender Restriction'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: GenderRestriction.values.map((g) {
+                final isSelected = ref.watch(housingGenderFilterProvider) == g;
+                return _buildChoiceChip(
+                  context,
+                  label: g.name.replaceAll(RegExp(r'(?=[A-Z])'), ' '),
+                  isSelected: isSelected,
+                  onSelected: (val) => ref.read(housingGenderFilterProvider.notifier).state = val ? g : null,
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 32),
+            _buildNotifyMeButton(context, ref),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: FilledButton(
+                onPressed: () {
+                  _applyRentFilter();
+                  Navigator.pop(context);
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+                child: const Text('Show Results', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
+
+  Widget _buildQuickPriceChip(String label, double? minVal, double? maxVal) {
+    final currentMin = ref.watch(housingMinRentFilterProvider);
+    final currentMax = ref.watch(housingMaxRentFilterProvider);
+    final isSelected = currentMin == minVal && currentMax == maxVal;
+
+    return FilterChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (selected) {
+        if (selected) {
+          ref.read(housingMinRentFilterProvider.notifier).state = minVal;
+          ref.read(housingMaxRentFilterProvider.notifier).state = maxVal;
+          _minRentController.text = minVal != null ? minVal.toInt().toString() : '';
+          _maxRentController.text = maxVal != null ? maxVal.toInt().toString() : '';
+        } else {
+          ref.read(housingMinRentFilterProvider.notifier).state = null;
+          ref.read(housingMaxRentFilterProvider.notifier).state = null;
+          _minRentController.clear();
+          _maxRentController.clear();
+        }
+      },
+      selectedColor: Theme.of(context).colorScheme.primary,
+      checkmarkColor: Colors.white,
+      labelStyle: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.bold,
+        color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+      ),
+    );
+  }
 
   Widget _buildNotifyMeButton(BuildContext context, WidgetRef ref) {
     final type = ref.watch(housingTypeFilterProvider);

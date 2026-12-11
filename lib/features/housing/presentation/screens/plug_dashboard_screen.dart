@@ -68,15 +68,13 @@ class PlugDashboardScreen extends ConsumerWidget {
             _buildProfileSummary(context, user),
             const SizedBox(height: 16),
             _buildCreateVacancyCTA(context, ref),
-            const SizedBox(height: 12),
             _buildViewingRequestsCard(context, ref, user.uid),
-            const SizedBox(height: 16),
             applicationAsync.when(
               data: (application) => _buildVerificationStatusCard(context, user, application),
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SizedBox.shrink(),
               error: (_, __) => const SizedBox.shrink(),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             _buildOpportunityCTA(context),
             const SizedBox(height: 24),
             Row(
@@ -86,16 +84,16 @@ class PlugDashboardScreen extends ConsumerWidget {
                 _buildBulkRefreshButton(context, listingsAsync, ref),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _buildStatsSection(context, listingsAsync),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('My Listings', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _buildListingsList(context, listingsAsync, ref),
           ],
         ),
@@ -112,29 +110,29 @@ class PlugDashboardScreen extends ConsumerWidget {
         feature: UlifyFeature.housingPost, 
         action: () => context.push('/add-housing'),
       ),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [theme.colorScheme.primary, theme.colorScheme.primary.withValues(alpha: 0.8)],
+            colors: [theme.colorScheme.primary, theme.colorScheme.primary.withValues(alpha: 0.85)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: theme.colorScheme.primary.withValues(alpha: 0.3),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
+              color: theme.colorScheme.primary.withValues(alpha: 0.25),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
@@ -174,34 +172,37 @@ class PlugDashboardScreen extends ConsumerWidget {
         final pending = requests.where((r) => r.status == ViewingRequestStatus.pending).length;
         if (pending == 0) return const SizedBox.shrink();
 
-        return GestureDetector(
-          onTap: () => context.push('/viewing-requests'),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.warning.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: const BoxDecoration(color: AppColors.warning, shape: BoxShape.circle),
-                  child: const Icon(Icons.calendar_today_rounded, color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('$pending Pending Viewing Requests', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      Text('Schedule visits with potential tenants', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12)),
-                    ],
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: GestureDetector(
+            onTap: () => context.push('/viewing-requests'),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(color: AppColors.warning, shape: BoxShape.circle),
+                    child: const Icon(Icons.calendar_today_rounded, color: Colors.white, size: 20),
                   ),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.warning),
-              ],
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$pending Pending Viewing Requests', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        Text('Schedule visits with potential tenants', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.warning),
+                ],
+              ),
             ),
           ),
         );
@@ -426,45 +427,48 @@ class PlugDashboardScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     // If the user is fully verified in their profile, show the Verified state
     if (user.isVerified) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.success.withOpacity(0.2)),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)],
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), shape: BoxShape.circle),
-                  child: const Icon(Icons.verified_user_rounded, color: AppColors.success, size: 24),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Platform Trusted Status', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: theme.colorScheme.onSurface)),
-                      Text('Your identity is confirmed by UniHub Trust Engine.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12)),
-                    ],
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.success.withOpacity(0.2)),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)],
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), shape: BoxShape.circle),
+                    child: const Icon(Icons.verified_user_rounded, color: AppColors.success, size: 24),
                   ),
-                ),
-              ],
-            ),
-            const Divider(height: 32),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildVerificationBadge(Icons.check_circle_rounded, 'Platform Identity'),
-                _buildVerificationBadge(Icons.check_circle_rounded, 'Phone Verified'),
-                _buildVerificationBadge(Icons.check_circle_rounded, 'Role Active'),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Platform Trusted Status', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: theme.colorScheme.onSurface)),
+                        Text('Your identity is confirmed by UniHub Trust Engine.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 32),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildVerificationBadge(Icons.check_circle_rounded, 'Platform Identity'),
+                  _buildVerificationBadge(Icons.check_circle_rounded, 'Phone Verified'),
+                  _buildVerificationBadge(Icons.check_circle_rounded, 'Role Active'),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -774,7 +778,25 @@ class PlugDashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    _buildSmallBadge(statusLabel, statusColor),
+                    InkWell(
+                      onTap: () {
+                        final newStatus = listing.status == HousingStatus.available
+                            ? HousingStatus.taken
+                            : HousingStatus.available;
+                        ref.read(housingRepositoryProvider).updateListingStatus(listing.id, newStatus);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              newStatus == HousingStatus.taken 
+                                  ? 'Marked property as Taken / Occupied' 
+                                  : 'Marked property as Available'
+                            ),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(6),
+                      child: _buildSmallBadge(statusLabel, statusColor, isInteractive: true),
+                    ),
                     const SizedBox(width: 8),
                     _buildListingMetric(Icons.visibility_outlined, listing.views.toString()),
                     const SizedBox(width: 8),
@@ -871,16 +893,26 @@ class PlugDashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSmallBadge(String label, Color color) {
+  Widget _buildSmallBadge(String label, Color color, {bool isInteractive = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withOpacity(0.12),
         borderRadius: BorderRadius.circular(6),
+        border: isInteractive ? Border.all(color: color.withOpacity(0.3), width: 1) : null,
       ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+          ),
+          if (isInteractive) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.swap_horiz_rounded, size: 12, color: color),
+          ],
+        ],
       ),
     );
   }

@@ -151,7 +151,7 @@ class _HousingDetailContentState extends ConsumerState<_HousingDetailContent> {
                   reason: reason,
                   category: listing.title,
                 );
-                if (mounted) {
+                if (context.mounted) {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Report submitted. Our team will review this listing shortly.')),
@@ -406,6 +406,39 @@ class _HousingDetailContentState extends ConsumerState<_HousingDetailContent> {
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     const SizedBox(height: 20),
+                    if (listing.status == HousingStatus.taken) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.error.withOpacity(0.3)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.do_not_disturb_on_rounded, color: AppColors.error, size: 20),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Accommodation Occupied / Taken',
+                                    style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w900, fontSize: 13),
+                                  ),
+                                  Text(
+                                    'This vacancy is currently occupied. Contact the plug to ask about upcoming availability.',
+                                    style: TextStyle(color: AppColors.error, fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     _VerifiedBadgeRow(listing: listing),
                     const SizedBox(height: 12),
                     Text(
@@ -700,7 +733,7 @@ class _VerifiedBadgeRow extends ConsumerWidget {
       data: (plug) => Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (plug != null && plug.isVerifiedPlug)
+          if (plug.isVerifiedPlug)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
@@ -1045,7 +1078,6 @@ class _PlugCard extends ConsumerWidget {
 
     return plugAsync.when(
       data: (plug) {
-        if (plug == null) return const SizedBox.shrink();
         return Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(

@@ -722,14 +722,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (listing != null && mounted) {
           context.push('/listing-detail/${listing.id}', extra: listing);
         } else if (mounted) {
-          context.push('/listing-detail/${chatContext.id}');
+          _showUnavailableListingDialog(context, 'Marketplace Item');
         }
       } else if (chatContext.type == 'housing') {
         final housing = await ref.read(housingRepositoryProvider).getListingById(chatContext.id);
         if (housing != null && mounted) {
           context.push('/housing-detail/${housing.id}', extra: housing);
         } else if (mounted) {
-          context.push('/housing-detail/${chatContext.id}');
+          _showUnavailableListingDialog(context, 'Housing Property');
         }
       } else if (chatContext.type == 'roommate') {
         context.push('/roommates');
@@ -741,6 +741,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
       }
     }
+  }
+
+  void _showUnavailableListingDialog(BuildContext context, String itemType) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$itemType Unavailable'),
+        content: Text('This $itemType listing has been removed or is no longer active.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildExpirationBanner(DateTime expiresAt) {

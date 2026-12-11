@@ -29,6 +29,7 @@ class AddHousingState {
   final double? longitude;
   final DateTime createdAt;
   
+  final bool isEditing;
   final bool isLoading;
   final double uploadProgress;
   final String? error;
@@ -54,6 +55,7 @@ class AddHousingState {
     this.latitude,
     this.longitude,
     DateTime? createdAt,
+    this.isEditing = false,
     this.isLoading = false,
     this.uploadProgress = 0.0,
     this.error,
@@ -79,6 +81,7 @@ class AddHousingState {
     double? latitude,
     double? longitude,
     DateTime? createdAt,
+    bool? isEditing,
     bool? isLoading,
     double? uploadProgress,
     String? error,
@@ -104,6 +107,7 @@ class AddHousingState {
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       createdAt: createdAt ?? this.createdAt,
+      isEditing: isEditing ?? this.isEditing,
       isLoading: isLoading ?? this.isLoading,
       uploadProgress: uploadProgress ?? this.uploadProgress,
       error: error,
@@ -138,6 +142,7 @@ class AddHousingController extends StateNotifier<AddHousingState> {
         latitude: listing.latitude,
         longitude: listing.longitude,
         createdAt: listing.createdAt,
+        isEditing: true,
       );
     } else if (opportunity != null) {
       return AddHousingState(
@@ -147,9 +152,10 @@ class AddHousingController extends StateNotifier<AddHousingState> {
         university: opportunity.university,
         type: opportunity.type,
         rent: opportunity.expectedRent,
+        isEditing: false,
       );
     }
-    return AddHousingState(id: const Uuid().v4());
+    return AddHousingState(id: const Uuid().v4(), isEditing: false);
   }
 
   void updateTitle(String val) => state = state.copyWith(title: val);
@@ -192,7 +198,14 @@ class AddHousingController extends StateNotifier<AddHousingState> {
   void setSelectedVideo(File? file) => state = state.copyWith(selectedVideo: file);
 
   Future<bool> submit() async {
-    if (state.title.isEmpty || state.rent <= 0) {
+    if (state.isLoading) return false;
+
+    final trimmedTitle = state.title.trim();
+    final trimmedLocation = state.location.trim();
+    final trimmedDescription = state.description.trim();
+    final trimmedDistance = state.distance.trim();
+
+    if (trimmedTitle.isEmpty || state.rent <= 0 || trimmedLocation.isEmpty || state.university == null || state.university!.isEmpty) {
       state = state.copyWith(error: 'Please fill in all required fields');
       return false;
     }
@@ -204,6 +217,8 @@ class AddHousingController extends StateNotifier<AddHousingState> {
       if (user == null) throw Exception('User not authenticated');
 
       final imageUrls = [...state.existingImages];
+      final remainingImages = List<File>.from(state.selectedImages);
+      final uploadedImages = <File>[];
       String? videoUrl = state.existingVideo;
 
       final totalFiles = state.selectedImages.length + (state.selectedVideo != null ? 1 : 0);
@@ -221,7 +236,17 @@ class AddHousingController extends StateNotifier<AddHousingState> {
           },
         );
         imageUrls.add(url);
+        uploadedImages.add(file);
         uploadedCount++;
+      }
+
+      // Incrementally update state to keep successfully uploaded photos on failure
+      if (uploadedImages.isNotEmpty) {
+        remainingImages.removeWhere((f) => uploadedImages.contains(f));
+        state = state.copyWith(
+          existingImages: imageUrls,
+          selectedImages: remainingImages,
+        );
       }
 
       if (state.selectedVideo != null) {
@@ -236,19 +261,23 @@ class AddHousingController extends StateNotifier<AddHousingState> {
           },
         );
         uploadedCount++;
+        state = state.copyWith(
+          existingVideo: videoUrl,
+          selectedVideo: null,
+        );
       }
 
       final listing = HousingListing(
         id: state.id,
-        title: state.title,
-        description: state.description,
+        title: trimmedTitle,
+        description: trimmedDescription,
         rent: state.rent,
         deposit: state.deposit,
         type: state.type,
         university: state.university ?? user.university ?? 'Unknown',
         campus: state.university ?? user.campus ?? 'Main Campus',
-        location: state.location,
-        distance: state.distance,
+        location: trimmedLocation,
+        distance: trimmedDistance,
         images: imageUrls,
         videoUrl: videoUrl,
         amenities: state.amenities,
@@ -266,13 +295,11 @@ class AddHousingController extends StateNotifier<AddHousingState> {
 
       final repo = _ref.read(housingRepositoryProvider);
       
-      // We check for edit vs create based on whether we had an initial listing
-      // But the state itself doesn't track this explicitly. 
-      // A better way would be to check if the ID already exists in the repo or pass a flag.
-      // For simplicity, let's assume if it has existing images or we passed a listing, it's an update.
-      // Actually, we should probably follow the Marketplace pattern.
-      
-      await repo.createListing(listing); // Repository should handle merge/set
+      if (state.isEditing) {
+        await repo.updateListing(listing);
+      } else {
+        await repo.createListing(listing);
+      }
 
       state = state.copyWith(isLoading: false, uploadProgress: 1.0);
       return true;
